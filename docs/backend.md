@@ -57,7 +57,7 @@
 
 ## Провайдеры
 
-- `mock` — офлайн-ответы по метке `KORA_TASK` (для разработки и тестов). Если в последнем сообщении есть `[[no-usage]]`, mock не возвращает usage — так тестируется оценка.
+- `mock` — офлайн-ответы по метке `KORA_TASK` (для разработки и тестов): `plan`, `step`, `questions`, `grade`, `pretest`, `pretest_grade`, `qgen_fragment`, `qgen_grade`, остальное — эхо. Если в последнем сообщении есть `[[no-usage]]`, mock не возвращает usage — так тестируется оценка.
 - `openai` — любой OpenAI-совместимый API: `UPSTREAM_BASE_URL`, `UPSTREAM_API_KEY`. Реальные id моделей — поле `upstream` в `models.json`.
 
 ## Что заглушено (TODO)

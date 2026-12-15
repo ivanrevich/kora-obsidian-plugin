@@ -10,6 +10,10 @@ It is part of [Kora](https://koramind.space), an AI learning app. This plugin is
 |---|---|---|
 | ![plan](docs/images/box-plan.png) | ![quiz](docs/images/box-quiz.png) | ![dark](docs/images/box-quiz-dark.png) |
 
+| Guess first | Answer + feedback, then the step | Ask your own question |
+|---|---|---|
+| ![guess](docs/images/guess-first.png) | ![guess result](docs/images/guess-first-result.png) | ![own questions](docs/images/own-questions.png) |
+
 *(Screenshots are from a local run with the backend's offline mock provider, so the texts are placeholders.)*
 
 ## Disclosures
@@ -31,6 +35,8 @@ Please read this before installing. These are required by the [Obsidian develope
 - **Inline AI box, not a sidebar.** A CodeMirror 6 block widget placed after the last line of the note, in Live Preview and Source mode. Black-and-white, uses your theme's colors.
 - **Plan & theory step by step.** Type a topic (or use the note title), get a plan, insert it, then generate each step with "Next step". The note so far is used as context, so steps build on each other.
 - **Questions of six types:** single choice, multiple choice (partial credit), true/false, numeric (with tolerance), short answer (with accepted variants) and open answer (graded by the AI with feedback). Answers are checked in the box; the set can be inserted into the note as callouts with collapsible answers.
+- **Guess first (pretesting).** Before each theory step the AI asks a prediction question. You guess (free text or an option), then see the right answer, a short explanation and feedback on your guess, followed by the step. The guess and the answer are inserted into the note as a callout together with the step. On by default; toggle in settings, or use the "Guess first" button when it is off.
+- **Ask your own question (question generation).** The AI picks a key fragment of the note (or uses your selection); you write 1–3 questions about it. Each question is rated for depth, precision and relevance (1–5) with a score out of 10, a comment and a stronger version, plus 2–3 strong example questions. Insert the result as a callout and send the good questions (score 7+) and the examples to spaced repetition.
 - **Spaced repetition.** Add questions to review; intervals grow 1 → 2 → 4 → 8 days (Kora style), with Again / Hard / Good / Easy. Review this note or all notes.
 - **Summary** of the note and **Explain selection**, **Ask** a free question with the note as context.
 - **Progress:** step n/m of the plan, questions answered and % correct per note, cards due in the status bar.
@@ -53,6 +59,7 @@ Please read this before installing. These are required by the [Obsidian develope
 | Generate questions from the current note | opens the box and creates a question set |
 | Review due cards | opens the review mode |
 | Explain selection | explains the selected fragment |
+| Ask your own question about the note or selection | opens the question-generation exercise |
 | Sign in to Kora account | opens the account dialog |
 
 No default hotkeys are set; assign your own in Settings → Hotkeys.
@@ -65,7 +72,7 @@ No default hotkeys are set; assign your own in Settings → Hotkeys.
 
 ## Кратко по-русски
 
-Плагин Kora для Obsidian: окно с ИИ прямо под последней строкой заметки. Теория по шагам, вопросы шести типов с проверкой, конспект, «объяснить выделенное», интервальное повторение. Доступ — свой API-ключ (бесплатно) или аккаунт Kora (5000 токенов бесплатно, дальше платно). Вся документация в `docs/` написана по-русски.
+Плагин Kora для Obsidian: окно с ИИ прямо под последней строкой заметки. Теория по шагам (с режимом «Сначала угадай»), вопросы шести типов с проверкой, упражнение «Свой вопрос», конспект, «объяснить выделенное», интервальное повторение. Доступ — свой API-ключ (бесплатно) или аккаунт Kora (5000 токенов бесплатно, дальше платно). Вся документация в `docs/` написана по-русски.
 
 ## License
 
