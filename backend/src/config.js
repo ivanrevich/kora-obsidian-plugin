@@ -28,6 +28,15 @@ export function configFromEnv(env = process.env) {
     models: loadModels(env.MODELS_FILE),
     maxOutputTokens: int(env.MAX_OUTPUT_TOKENS, 4000),
     emailTransport: env.EMAIL_TRANSPORT || "console",
+    // SMTP (EMAIL_TRANSPORT=smtp). SMTP_SECURE defaults to true for port 465 (implicit TLS), false otherwise (STARTTLS).
+    smtp: {
+      host: env.SMTP_HOST || "",
+      port: int(env.SMTP_PORT, 465),
+      secure: bool(env.SMTP_SECURE, int(env.SMTP_PORT, 465) === 465),
+      user: env.SMTP_USER || "",
+      pass: env.SMTP_PASS || "",
+      from: env.EMAIL_FROM || "",
+    },
     devExposeCodes: bool(env.DEV_EXPOSE_CODES, false),
     devicePepper: env.DEVICE_PEPPER || "dev-pepper",
     adminToken: env.ADMIN_TOKEN || "",

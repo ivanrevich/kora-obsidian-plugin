@@ -64,13 +64,25 @@
 - `mock` — офлайн-ответы по метке `KORA_TASK` (для разработки и тестов): `plan`, `step`, `questions`, `grade`, `pretest`, `pretest_grade`, `qgen_fragment`, `qgen_grade`, остальное — эхо. Если в последнем сообщении есть `[[no-usage]]`, mock не возвращает usage — так тестируется оценка.
 - `openai` — любой OpenAI-совместимый API: `UPSTREAM_BASE_URL`, `UPSTREAM_API_KEY`. Реальные id моделей — поле `upstream` в `models.json`.
 
+## Отправка писем
+
+`src/email.js`. `EMAIL_TRANSPORT=console` (по умолчанию) пишет код в лог — для разработки. `EMAIL_TRANSPORT=smtp` отправляет двуязычное (RU/EN) письмо с кодом через nodemailer:
+
+| Переменная | Значение |
+|---|---|
+| `SMTP_HOST`, `SMTP_PORT` | например `smtp.timeweb.ru`, `465` |
+| `SMTP_SECURE` | по умолчанию `true` для порта 465 (неявный TLS); для 587 (STARTTLS) — `false` |
+| `SMTP_USER`, `SMTP_PASS` | логин и пароль почтового ящика (только в окружении, не в репозитории) |
+| `EMAIL_FROM` | адрес отправителя, например `Kora <admin@koramind.space>` |
+
+Ошибка отправки возвращается клиенту как 502, в лог пароль не попадает. Чтобы письма не попадали в спам, у домена должны быть SPF, DKIM (из панели почтового хостинга) и DMARC.
+
 ## Что заглушено (TODO)
 
 - **Оплата** реализована (Prodamus для карт РФ и зарубежных, Telegram Stars), но выключена до появления ключей: см. [payments.md](payments.md) (сравнение сервисов, переменные окружения, регистрация, бот). Цены пакетов предварительные и должны быть пересчитаны от реальной себестоимости.
-- **Отправка писем** (`src/email.js`): сейчас `EMAIL_TRANSPORT=console` пишет код в лог. Нужно SMTP (nodemailer) или HTTP API (Resend, Postmark, SES) с SPF/DKIM для домена koramind.space.
 - **Стриминг** ответов (`stream: true` → 400).
 - Сброс пароля, удаление аккаунта (нужно для GDPR / 152-ФЗ), Postgres вместо SQLite при нескольких инстансах, rate limit в Redis.
-- **Деплой**: сервер нигде не развёрнут. Для продакшна: HTTPS за reverse proxy, `DEV_EXPOSE_CODES=false`, длинный `DEVICE_PEPPER`, бэкапы `data/kora.db`, затем поменять `DEFAULT_SETTINGS.backendUrl` в плагине.
+- **Деплой**: бэкенд развёрнут в Dokploy (api.koramind.space, том `/data` для SQLite). Что ещё нужно: ключ AI-провайдера, SPF/DKIM/DMARC для почтового домена, бэкапы `data/kora.db`.
 
 ## Хранить ли бэкенд в публичном репозитории
 
