@@ -29,7 +29,7 @@ export interface KoraSettings {
 
 export const DEFAULT_SETTINGS: KoraSettings = {
 	mode: "kora",
-	backendUrl: "http://localhost:8787",
+	backendUrl: "https://api.koramind.space",
 	koraModel: "",
 	provider: "openai",
 	baseUrl: "https://api.openai.com/v1",

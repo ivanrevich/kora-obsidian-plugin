@@ -24,7 +24,7 @@ Please read this before installing. These are required by the [Obsidian develope
 - **Account required for Kora access only.** A Kora account (email, confirmation code, password) is needed only for the Kora access mode. With your own API key no account is needed.
 - **Network use.** The plugin sends the text of the current note (trimmed to about 12 000 characters), your request and, for "Explain", the selected fragment to:
   - **your own key mode:** the AI provider you configured (OpenAI-compatible endpoint, Anthropic or Google Gemini), directly from Obsidian;
-  - **Kora account mode:** the Kora server you configured (by default `http://localhost:8787`), which forwards the request to its AI provider and counts tokens.
+  - **Kora account mode:** the Kora server you configured (by default https://api.koramind.space), which forwards the request to its AI provider and counts tokens.
   Nothing is sent until you press a button in the Kora box or run a Kora command.
 - **Device identification (Kora mode only).** To allow only one free start per device, the plugin sends a random installation ID and, on desktop, a SHA-256 hash of the device's host name, OS user name, CPU model and platform. The raw values never leave your device. No other telemetry, no ads, no tracking.
 - **Local storage.** Settings, your API key, the Kora session token, study plans, review cards and progress are stored in this vault's plugin data file (`<vault>/<config folder>/plugins/kora-learning/data.json`) in plain text. Do not publish that file.
