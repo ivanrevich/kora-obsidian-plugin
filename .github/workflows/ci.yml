@@ -1,0 +1,43 @@
+name: CI
+
+on:
+    push:
+        branches: ['**']
+    pull_request:
+        branches: ['**']
+
+jobs:
+    plugin:
+        runs-on: ubuntu-latest
+        strategy:
+            matrix:
+                node-version: [20.x, 22.x, 24.x]
+        steps:
+            - uses: actions/checkout@v6
+            - uses: actions/setup-node@v6
+              with:
+                  node-version: ${{ matrix.node-version }}
+                  cache: 'npm'
+            - run: npm ci
+            - run: npm run build
+            - run: npm run lint
+
+    tests:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v6
+            - uses: actions/setup-node@v6
+              with:
+                  node-version: 24
+                  cache: 'npm'
+                  cache-dependency-path: |
+                      package-lock.json
+                      backend/package-lock.json
+            - run: npm ci
+            - run: npm ci
+              working-directory: backend
+            - name: Backend tests
+              run: npm test
+              working-directory: backend
+            - name: Plugin tests (incl. plugin <-> backend integration)
+              run: npm test

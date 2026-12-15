@@ -1,0 +1,53 @@
+name: Release Obsidian plugin
+
+# Push a tag equal to the manifest version (no "v" prefix), e.g. `npm version patch && git push --tags`.
+on:
+    push:
+        tags:
+            - '*'
+
+jobs:
+    build:
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+            id-token: write
+            attestations: write
+        steps:
+            - uses: actions/checkout@v6
+
+            - uses: actions/setup-node@v6
+              with:
+                  node-version: 24
+                  cache: 'npm'
+
+            - name: Build and test
+              run: |
+                  npm ci
+                  (cd backend && npm ci)
+                  npm run build
+                  npm test
+
+            - name: Check tag matches manifest version
+              run: |
+                  tag="${GITHUB_REF#refs/tags/}"
+                  version=$(node -p "require('./manifest.json').version")
+                  if [ "$tag" != "$version" ]; then echo "Tag $tag != manifest version $version"; exit 1; fi
+
+            - name: Attest build provenance
+              uses: actions/attest@v4
+              with:
+                  subject-path: |
+                      main.js
+                      styles.css
+
+            - name: Create or update release
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: |
+                  tag="${GITHUB_REF#refs/tags/}"
+                  if gh release view "$tag" >/dev/null 2>&1; then
+                    gh release upload "$tag" main.js manifest.json styles.css --clobber
+                  else
+                    gh release create "$tag" --title="v$tag" --generate-notes main.js manifest.json styles.css
+                  fi
