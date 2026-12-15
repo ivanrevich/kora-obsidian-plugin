@@ -8,7 +8,9 @@ import { KoraBackend } from "../src/api/backend";
 import { KoraClient } from "../src/llm/providers";
 import { HttpError, type HttpFn } from "../src/llm/http";
 import { parseQuestions } from "../src/core/questions";
-import { questionsMessages } from "../src/core/prompts";
+import { qgenFragmentMessages, qgenGradeMessages, pretestMessages, questionsMessages } from "../src/core/prompts";
+import { parsePretest } from "../src/core/pretest";
+import { goodQuestions, parseFragment, parseQgenGrade } from "../src/core/qgen";
 // @ts-expect-error plain JS module without types
 import { startServer } from "../backend/test/helpers.js";
 
@@ -43,6 +45,16 @@ test("plugin <-> backend: sign up, generate questions through the proxy, balance
 
 		const acc = await api.account(v.token);
 		assert.equal(acc.balance, 4850);
+
+		// new modes through the proxy: guess-first question, fragment, question rating (each call is charged)
+		const pre = parsePretest((await client.chat(pretestMessages({ topic: "t", title: "T", steps: [{ title: "s", goal: "" }], done: 0, createdAt: 0 }, 0, "", "auto"), { maxTokens: 500, json: true })).text);
+		assert.ok(pre.prompt && pre.answer);
+		const frag = parseFragment((await client.chat(qgenFragmentMessages("note", "", "auto"), { maxTokens: 500, json: true })).text);
+		const graded = await client.chat(qgenGradeMessages(frag.fragment, ["q1", "q2"], "auto"), { maxTokens: 800, json: true });
+		const rated = parseQgenGrade(graded.text, ["q1", "q2"]);
+		assert.equal(rated.ratings.length, 2);
+		assert.ok(goodQuestions(rated).length >= 1);
+		assert.equal(graded.balance, 4850 - 3 * 150);
 
 		const second = new KoraBackend(fetchHttp, s.base, device);
 		const r2 = await second.register("friend@example.com", "password123");
