@@ -72,7 +72,17 @@ export function createProvider(config) {
     };
   }
   if (config.provider === "openai") {
-    if (!config.upstreamApiKey) throw new Error("PROVIDER=openai needs UPSTREAM_API_KEY");
+    if (!config.upstreamApiKey) {
+      // Start anyway (auth, payments and the web page work); AI requests answer 503 until the key is set.
+      return {
+        name: "unconfigured",
+        async chat() {
+          const err = new Error("The AI provider is not configured on this server yet (UPSTREAM_API_KEY is empty).");
+          err.status = 503;
+          throw err;
+        },
+      };
+    }
     const base = config.upstreamBaseUrl.replace(/\/+$/, "");
     return {
       name: "openai",

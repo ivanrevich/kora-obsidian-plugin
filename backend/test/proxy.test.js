@@ -108,3 +108,19 @@ test("models endpoint lists multipliers", async () => {
     await s.close();
   }
 });
+
+test("PROVIDER=openai without a key starts and answers 503 without charging", async () => {
+  const s = await startServer({ provider: "openai", upstreamApiKey: "" });
+  try {
+    const { token } = await signUp(s.call, "nokey@test.io", "dev-nokey");
+    const h = await s.call("GET", "/health");
+    assert.equal(h.status, 200);
+    assert.equal(h.body.provider, "unconfigured");
+    const r = await s.call("POST", "/v1/chat/completions", msg("hello"), token);
+    assert.equal(r.status, 503);
+    const acc = await s.call("GET", "/account", undefined, token);
+    assert.equal(acc.body.balance, 5000);
+  } finally {
+    await s.close();
+  }
+});
