@@ -1,0 +1,200 @@
+/* Kora Learning: monochrome, follows the active Obsidian theme. */
+
+.kora-box {
+	margin: 1.25em 0 3em;
+	padding: 10px 12px 12px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m, 8px);
+	background: var(--background-primary);
+	box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+	font-family: var(--font-interface);
+	font-size: var(--font-ui-small);
+	color: var(--text-normal);
+	cursor: auto;
+	white-space: normal;
+	user-select: text;
+}
+
+.kora-box input[type="checkbox"],
+.kora-box input[type="radio"] {
+	--checkbox-color: var(--text-normal);
+	--checkbox-color-hover: var(--text-muted);
+	accent-color: var(--text-normal);
+}
+
+.kora-box.is-busy {
+	opacity: 0.85;
+}
+
+.kora-box-header {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 8px;
+}
+
+.kora-box-title {
+	font-weight: var(--font-semibold, 600);
+	letter-spacing: 0.02em;
+}
+
+.kora-box-meta {
+	flex: 1;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.kora-icon-btn {
+	padding: 2px;
+	background: none;
+	box-shadow: none;
+}
+
+.kora-input,
+.kora-answer {
+	width: 100%;
+	resize: vertical;
+	font-family: var(--font-interface);
+	font-size: var(--font-ui-small);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s, 4px);
+	background: var(--background-primary);
+	padding: 6px 8px;
+}
+
+.kora-input:focus,
+.kora-answer:focus {
+	border-color: var(--text-muted);
+	box-shadow: none;
+}
+
+.kora-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin-top: 8px;
+}
+
+.kora-btn {
+	font-size: var(--font-ui-smaller);
+	padding: 4px 10px;
+	height: auto;
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-primary);
+	color: var(--text-normal);
+	box-shadow: none;
+	cursor: pointer;
+}
+
+.kora-btn:hover {
+	background: var(--background-modifier-hover);
+}
+
+/* the primary action is simply inverted: black on white themes, white on dark */
+.kora-btn.mod-cta,
+.kora-btn.is-active {
+	background: var(--text-normal);
+	color: var(--background-primary);
+	border-color: var(--text-normal);
+}
+
+.kora-box-thinking,
+.kora-empty {
+	color: var(--text-muted);
+	padding: 8px 0;
+}
+
+.kora-box-thinking::after {
+	content: "";
+	display: inline-block;
+	width: 1em;
+	animation: kora-dots 1.2s steps(4, end) infinite;
+}
+
+@keyframes kora-dots {
+	0% { content: ""; }
+	25% { content: "."; }
+	50% { content: ".."; }
+	75% { content: "..."; }
+}
+
+.kora-preview,
+.kora-card {
+	max-height: 420px;
+	overflow-y: auto;
+	padding: 4px 10px;
+	border-left: 2px solid var(--background-modifier-border);
+	font-family: var(--font-text);
+	font-size: var(--font-text-size);
+}
+
+.kora-card-back {
+	margin-top: 8px;
+	border-left-color: var(--text-muted);
+}
+
+.kora-q {
+	padding: 8px 0 10px;
+	border-bottom: 1px dashed var(--background-modifier-border);
+}
+
+.kora-q-prompt p {
+	margin: 0 0 6px;
+}
+
+.kora-opt {
+	display: flex;
+	gap: 8px;
+	align-items: baseline;
+	padding: 2px 0;
+	cursor: pointer;
+}
+
+.kora-opt.is-answer span {
+	font-weight: var(--font-semibold, 600);
+	text-decoration: underline;
+}
+
+.kora-q.is-correct .kora-q-prompt::before { content: "✓ "; }
+.kora-q.is-partial .kora-q-prompt::before { content: "~ "; }
+.kora-q.is-incorrect .kora-q-prompt::before { content: "✗ "; }
+.kora-q.is-correct .kora-q-prompt::before,
+.kora-q.is-partial .kora-q-prompt::before,
+.kora-q.is-incorrect .kora-q-prompt::before {
+	float: left;
+	margin-right: 4px;
+	font-weight: 700;
+}
+
+.kora-feedback {
+	margin-top: 6px;
+	color: var(--text-muted);
+}
+
+.kora-feedback p {
+	margin: 2px 0;
+}
+
+.kora-score {
+	font-weight: var(--font-semibold, 600);
+	margin-right: 6px;
+}
+
+.kora-error {
+	color: var(--text-normal);
+	border-left: 2px solid var(--text-normal);
+	padding: 4px 8px;
+}
+
+.kora-muted {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.kora-info {
+	font-size: var(--font-ui-small);
+}
