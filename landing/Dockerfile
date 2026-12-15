@@ -5,5 +5,4 @@ COPY en/ /usr/share/nginx/html/en/
 COPY privacy/ /usr/share/nginx/html/privacy/
 COPY terms/ /usr/share/nginx/html/terms/
 COPY img/ /usr/share/nginx/html/img/
-EXPOSE 80
-HEALTHCHECK CMD wget -qO- http://127.0.0.1/healthz || exit 1
+COPY download/ /usr/share/nginx/html/download/

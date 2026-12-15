@@ -77,3 +77,18 @@ mark.ph{background:#fff3a3;color:#3a2f00;border-radius:4px;padding:0 4px;font-we
 nav a[aria-current=page]{color:var(--fg);font-weight:600}
 @media (max-width:640px){.pay{grid-template-columns:1fr}.legal{padding-top:32px}}
 .pkc em small{display:block;font-size:13.5px;margin-top:2px}
+
+.inst3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-items:stretch}.inst3 .card{display:flex;flex-direction:column;gap:10px}.inst3 .card h3{margin:0}.inst3 .card p{margin:0}
+.inst3 .card b{color:var(--fg);font-weight:600}.inst3 .rec{border:2px solid var(--fg)}.recb{align-self:flex-start;margin:0}.alt-b{background:transparent;color:var(--mut);border:1px solid var(--line)}
+.inst3 ol{margin:0;padding-left:20px;color:var(--mut);font-size:15px}.inst3 li{margin:6px 0}.inst3 a:not(.btn){color:var(--fg)}
+.inst3 .btn{align-self:flex-start;padding:10px 16px;font-size:15px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}.tab{font:600 14px var(--font);border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--mut);padding:6px 12px;cursor:pointer}
+.tab[aria-selected=true]{border-color:var(--fg);color:var(--fg);background:var(--alt)}
+.pane[hidden]{display:none}.pane{display:flex;flex-direction:column;gap:8px}
+.cmd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;background:var(--alt);padding:8px 10px}.cmd code{background:transparent;border:0;padding:0;flex:1 1 auto;min-width:0;overflow-wrap:anywhere;font-size:13.5px}
+.copyrow{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;vertical-align:middle}
+.copy{font:600 12.5px var(--mono);border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);padding:2px 8px;cursor:pointer}.copy:hover{border-color:var(--fg)}
+.soonline{margin:20px 0 0;color:var(--mut);font-size:15.5px;border-left:3px solid var(--fg);padding-left:12px}.soonline b{color:var(--fg)}
+.after{margin-top:20px;border:1px solid var(--line);border-radius:var(--r);padding:20px 24px;background:var(--card)}.after h3{font-size:18px;margin-bottom:8px}.after p{margin:0;color:var(--mut);font-size:15.5px}
+@media (max-width:980px){.inst3{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.inst3{grid-template-columns:1fr}.inst3 .btn{width:100%;text-align:center}}

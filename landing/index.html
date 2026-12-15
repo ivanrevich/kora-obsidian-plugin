@@ -30,15 +30,15 @@
 <body>
 <header class="top"><div class="wrap bar">
 <a class="brand" href="/"><span class="logo" aria-hidden="true">K</span>Kora Learning</a>
-<nav aria-label="Разделы"><a href="#how">Как это работает</a><a href="#features">Возможности</a><a href="#shots">Скриншоты</a><a href="#pricing">Цены</a><a href="#install">Установка</a><a href="#faq">FAQ</a></nav>
-<div class="acts"><a class="lang" href="/en/" hreflang="en" lang="en" aria-label="English version">EN</a><a class="btn sm" href="https://github.com/ivanrevich/kora-obsidian-plugin">GitHub</a></div>
+<nav aria-label="Разделы"><a href="#how">Как это работает</a><a href="#features">Возможности</a><a href="#shots">Скриншоты</a><a href="#pricing">Цены</a><a href="#install">Как установить</a><a href="#faq">FAQ</a></nav>
+<div class="acts"><a class="lang" href="/en/" hreflang="en" lang="en" aria-label="English version">EN</a><a class="btn sm pri" href="/download/kora-learning.zip" download>Скачать</a></div>
 </div></header>
 <main>
 <section class="hero"><div class="wrap">
 <p class="tag">Плагин для Obsidian · версия 0.2.0</p>
 <h1>Учись прямо<br>в своих заметках</h1>
 <p class="lead">Kora добавляет небольшое окно с ИИ <b>под последней строкой заметки</b>. Оно пишет теорию по шагам, задаёт вопросы, проверяет ответы и ставит повторения. Всё, что ты принял, попадает в заметку обычным Markdown.</p>
-<div class="cta"><a class="btn pri" href="https://github.com/ivanrevich/kora-obsidian-plugin/releases/tag/0.2.0">Скачать 0.2.0</a><a class="btn" href="https://github.com/ivanrevich/kora-obsidian-plugin">Код на GitHub</a></div>
+<div class="cta"><a class="btn pri" href="/download/kora-learning.zip" download>Скачать плагин</a><a class="btn" href="#install">Как установить</a></div>
 <p class="note">Работает со своим API-ключом бесплатно. Аккаунт Kora необязателен.</p>
 <figure class="frame hero-shot"><img src="img/box-home.webp" width="1024" height="800" alt="Окно Kora под последней строкой заметки в Obsidian" fetchpriority="high"></figure>
 </div></section>
@@ -51,10 +51,72 @@
 <h3 class="paytitle" id="payments">Как оплатить</h3>
 <div class="pay"><div class="payc"><b>Банковская карта</b><p>Российские (Мир, Visa, Mastercard) и иностранные карты, а также СБП. Оплата проходит на странице платёжного сервиса Prodamus; номер карты мы не видим и не храним. Чек приходит на email.</p></div><div class="payc"><b>Звёзды Telegram ⭐</b><p>Оплата внутри Telegram через бота: без карты и без регистрации в платёжном сервисе. Бот привязывается к вашему аккаунту Kora одноразовой ссылкой.</p></div></div>
 <p class="fine">* Цены предварительные и могут измениться до запуска; итоговая сумма показывается на странице оплаты. Токены не сгорают. Неиспользованные токены можно вернуть: <a href="/terms/">условия возврата в оферте</a>. Оплачивая, вы принимаете <a href="/terms/">оферту</a> и <a href="/privacy/">политику конфиденциальности</a>.</p><p class="status">Статус: приём платежей реализован в коде сервера и плагина, но ещё не включён: ключи платёжных систем будут добавлены при запуске сервера Kora. Сейчас в релизе 0.2.0 рабочий вариант — свой API-ключ.</p></div></div></section>
-<section id="install" class="sec "><div class="wrap"><header class="sh"><h2>Установка</h2><p>Из каталога Community plugins плагин пока недоступен.</p></header><div class="inst"><article class="card"><h3>Сейчас: из релиза GitHub</h3><ol><li>Скачай <code>main.js</code>, <code>manifest.json</code> и <code>styles.css</code> со страницы <a href="https://github.com/ivanrevich/kora-obsidian-plugin/releases/tag/0.2.0">релиза 0.2.0</a>.</li><li>Положи их в папку <code>&lt;хранилище&gt;/.obsidian/plugins/kora-learning/</code>.</li><li>В Obsidian открой Settings → Community plugins, включи Kora Learning.</li><li>В Settings → Kora Learning выбери доступ и открой заметку.</li></ol></article><article class="card soon"><h3>Скоро: Community plugins</h3><ol><li>Заявка в каталог Obsidian ещё не отправлена. Каталог проверяет плагины вручную, это занимает от нескольких дней до нескольких недель.</li><li>Когда плагин появится в каталоге, здесь будет ссылка для установки в один клик.</li></ol></article></div>
+<section id="install" class="sec ">
+<div class="wrap">
+<header class="sh">
+<h2>Как установить</h2>
+<p>Плагина пока нет в каталоге Community plugins. Проще всего скачать установщик или архив прямо отсюда, с koramind.space.</p>
+</header>
+<div class="inst3">
+<article class="card rec">
+<p class="badge recb">Шаг 1 · рекомендуем</p>
+<h3>Автоматическая установка</h3>
+<p>Установщик сам найдёт ваши хранилища Obsidian, скачает плагин и включит его. Права администратора не нужны.</p>
+<div class="tabs" role="tablist" aria-label="Операционная система">
+<button type="button" class="tab" role="tab" data-os="win" aria-selected="true">Windows</button>
+<button type="button" class="tab" role="tab" data-os="mac" aria-selected="false">macOS</button>
+<button type="button" class="tab" role="tab" data-os="linux" aria-selected="false">Linux</button>
+</div>
+<div class="pane" data-pane="win">
+<a class="btn pri" href="/download/install-kora.cmd" download>Скачать установщик для Windows</a>
+<p class="fine">Скачайте <a href="/download/install-kora.cmd" download>install-kora.cmd</a> и запустите двойным щелчком. Если рядом лежит <a href="/download/install-kora.ps1" download>install-kora.ps1</a>, он тоже подойдёт.</p>
+<p class="fine">Или выполните в PowerShell:</p>
+<div class="cmd"><code id="cmd-ps">irm https://koramind.space/install.ps1 | iex</code><button type="button" class="copy" data-copy="cmd-ps" data-done="Скопировано">Копировать</button></div>
+</div>
+<div class="pane" data-pane="mac" hidden>
+<p>Откройте Терминал, вставьте команду и нажмите Enter:</p>
+<div class="cmd"><code id="cmd-sh-mac">curl -fsSL https://koramind.space/install.sh | bash</code><button type="button" class="copy" data-copy="cmd-sh-mac" data-done="Скопировано">Копировать</button></div>
+<p class="fine">Или скачайте <a href="/download/install-kora.sh" download>install-kora.sh</a> и запустите: <code>bash ~/Downloads/install-kora.sh</code>.</p>
+</div>
+<div class="pane" data-pane="linux" hidden>
+<p>Выполните в терминале:</p>
+<div class="cmd"><code id="cmd-sh-linux">curl -fsSL https://koramind.space/install.sh | bash</code><button type="button" class="copy" data-copy="cmd-sh-linux" data-done="Скопировано">Копировать</button></div>
+<p class="fine">Работает с обычной, Flatpak- и Snap-версией Obsidian. Или скачайте <a href="/download/install-kora.sh" download>install-kora.sh</a>.</p>
+</div>
+<p class="fine">Установщик спросит, в какое хранилище ставить, если их несколько, и в конце предложит открыть хранилище в Obsidian.</p>
+</article>
+<article class="card">
+<p class="badge recb alt-b">Шаг 1 · если уже есть BRAT</p>
+<h3>Через BRAT</h3>
+<p>BRAT сам обновляет плагин и работает на телефоне.</p>
+<p><a class="btn" href="obsidian://brat?plugin=ivanrevich/kora-obsidian-plugin">Установить через BRAT</a></p>
+<ol>
+<li>Если BRAT ещё нет: Settings → Community plugins → Browse, установите и включите <b>BRAT</b>.</li>
+<li>Нажмите кнопку выше или в настройках BRAT выберите <b>Add Beta plugin</b> и вставьте <span class="copyrow"><code id="brat-repo">ivanrevich/kora-obsidian-plugin</code><button type="button" class="copy" data-copy="brat-repo" data-done="Скопировано">Копировать</button></span>.</li>
+<li>Включите <b>Kora Learning</b> в Community plugins.</li>
+</ol>
+</article>
+<article class="card">
+<p class="badge recb alt-b">Шаг 1 · вручную</p>
+<h3>Скачать плагин</h3>
+<p>Архив с файлами плагина. Подойдёт, если не хотите запускать установщик.</p>
+<a class="btn pri" href="/download/kora-learning.zip" download>Скачать плагин</a>
+<ol>
+<li>Распакуйте <code>kora-learning.zip</code>: внутри папка <code>kora-learning</code> с файлами <code>main.js</code>, <code>manifest.json</code> и <code>styles.css</code>.</li>
+<li>Перенесите папку <code>kora-learning</code> в <code>&lt;хранилище&gt;/.obsidian/plugins/</code>.</li>
+<li>Перезапустите Obsidian, откройте Settings → Community plugins, выключите Restricted mode и включите <b>Kora Learning</b>.</li>
+</ol>
+</article>
+</div>
+<p class="soonline"><b>Скоро в официальном каталоге:</b> после проверки модераторами Obsidian плагин появится в Community plugins, и его можно будет поставить в один клик.</p>
+<div class="after">
+<h3>Шаг 2 · после установки</h3>
+<p>Откройте настройки плагина (Settings → Kora Learning) и выберите, как подключать ИИ: со своим API-ключом плагин работает бесплатно, а в режиме Kora для старта дают 5000 бесплатных токенов. Потом откройте заметку и нажмите иконку Kora.</p>
+</div>
+<p class="fine">Исходный код открыт: <a href="https://github.com/ivanrevich/kora-obsidian-plugin">репозиторий на GitHub</a>.</p>
 <h3 class="sub">Что нужно знать перед установкой</h3><p class="fine top0">Это требования правил разработчиков Obsidian.</p>
 <div class="grid dis"><article class="card"><h3>Платный полный доступ</h3><p>С собственным API-ключом плагин работает бесплатно. При доступе через аккаунт Kora первые 5000 токенов бесплатны, дальше доступ платный.</p></article><article class="card"><h3>Аккаунт — по желанию</h3><p>Аккаунт Kora (email, код подтверждения, пароль) нужен только для режима Kora. Со своим ключом он не нужен.</p></article><article class="card"><h3>Использование сети</h3><p>Плагин отправляет текст текущей заметки (до примерно 12 000 символов), твой запрос и выделенный фрагмент: в режиме своего ключа — выбранному тобой провайдеру напрямую, в режиме Kora — на сервер Kora, который передаёт запрос ИИ-провайдеру. Ничего не уходит, пока ты не нажмёшь кнопку или команду.</p></article><article class="card"><h3>Идентификация устройства</h3><p>Только в режиме Kora, чтобы выдавать один бесплатный старт на устройство: случайный ID установки и SHA-256 хэш параметров устройства. Исходные значения не покидают устройство. Другой телеметрии, рекламы и трекинга нет.</p></article><article class="card"><h3>Локальное хранение</h3><p>Настройки, ключ, токен сессии, планы и карточки хранятся в файле <code>data.json</code> плагина внутри хранилища открытым текстом. Не публикуй этот файл.</p></article><article class="card"><h3>Открытый код</h3><p>Плагин и эталонный бэкенд под лицензией MIT, весь код в репозитории.</p></article></div></div></section>
-<section id="faq" class="sec alt"><div class="wrap"><header class="sh"><h2>Вопросы и ответы</h2></header><div class="faq"><details><summary>Нужен ли аккаунт?</summary><p>Нет. Аккаунт Kora нужен только для режима Kora. Со своим API-ключом всё работает без регистрации.</p></details><details><summary>Работает ли плагин со своим ключом?</summary><p>Да. Есть пресеты OpenAI, DeepSeek, OpenRouter, Groq, Ollama (локально), Anthropic и Google Gemini. Подойдёт и любой другой OpenAI-совместимый сервис. Запросы идут напрямую от Obsidian к провайдеру.</p></details><details><summary>Что уходит в интернет?</summary><p>Текст текущей заметки (до примерно 12 000 символов), твой запрос и выделенный фрагмент, и только после нажатия кнопки или команды. Получатель — твой провайдер или сервер Kora, в зависимости от режима.</p></details><details><summary>Как с приватностью?</summary><p>В плагине нет телеметрии, рекламы и трекинга. Этот сайт тоже без аналитики и cookie. В режиме Kora дополнительно отправляется ID установки и хэш параметров устройства, только для одного бесплатного старта.</p></details><details><summary>Где хранится мой ключ?</summary><p>В файле <code>data.json</code> плагина, внутри папки настроек хранилища, открытым текстом. Ключ уходит только на Base URL, который ты указал. Не синхронизируй эту папку в публичные места.</p></details><details><summary>Меняет ли плагин мои заметки сам?</summary><p>Окно показывает результат, а в заметку попадает то, что ты принял: план, шаг, вопросы, разбор. Всё вставляется как обычный Markdown.</p></details><details><summary>Сколько стоит?</summary><p>Со своим ключом плагин бесплатный, токены оплачиваешь провайдеру. В режиме Kora 5000 токенов бесплатно, дальше платно. Цены пакетов пока предварительные.</p></details><details><summary>Можно ли пользоваться аккаунтом Kora уже сейчас?</summary><p>Пока нет: сервер Kora и оплата ещё не запущены для публичного использования. В релизе 0.2.0 по умолчанию адрес сервера локальный. Используй свой API-ключ.</p></details><details><summary>На каком языке плагин?</summary><p>Интерфейс на русском и английском. Документация в репозитории написана по-русски.</p></details></div></div></section>
+<section id="faq" class="sec alt"><div class="wrap"><header class="sh"><h2>Вопросы и ответы</h2></header><div class="faq"><details><summary>Как установить плагин?</summary><p>Скачайте установщик или архив в разделе <a href="#install">«Как установить»</a>. На Windows запустите <code>install-kora.cmd</code> или выполните в PowerShell <code>irm https://koramind.space/install.ps1 | iex</code>; на macOS и Linux выполните <code>curl -fsSL https://koramind.space/install.sh | bash</code>. Вручную: скачайте <a href="/download/kora-learning.zip">kora-learning.zip</a> и распакуйте папку <code>kora-learning</code> в <code>&lt;хранилище&gt;/.obsidian/plugins/</code>. Если пользуетесь BRAT, подойдёт и он.</p></details><details><summary>Нужен ли аккаунт?</summary><p>Нет. Аккаунт Kora нужен только для режима Kora. Со своим API-ключом всё работает без регистрации.</p></details><details><summary>Работает ли плагин со своим ключом?</summary><p>Да. Есть пресеты OpenAI, DeepSeek, OpenRouter, Groq, Ollama (локально), Anthropic и Google Gemini. Подойдёт и любой другой OpenAI-совместимый сервис. Запросы идут напрямую от Obsidian к провайдеру.</p></details><details><summary>Что уходит в интернет?</summary><p>Текст текущей заметки (до примерно 12 000 символов), твой запрос и выделенный фрагмент, и только после нажатия кнопки или команды. Получатель — твой провайдер или сервер Kora, в зависимости от режима.</p></details><details><summary>Как с приватностью?</summary><p>В плагине нет телеметрии, рекламы и трекинга. Этот сайт тоже без аналитики и cookie. В режиме Kora дополнительно отправляется ID установки и хэш параметров устройства, только для одного бесплатного старта.</p></details><details><summary>Где хранится мой ключ?</summary><p>В файле <code>data.json</code> плагина, внутри папки настроек хранилища, открытым текстом. Ключ уходит только на Base URL, который ты указал. Не синхронизируй эту папку в публичные места.</p></details><details><summary>Меняет ли плагин мои заметки сам?</summary><p>Окно показывает результат, а в заметку попадает то, что ты принял: план, шаг, вопросы, разбор. Всё вставляется как обычный Markdown.</p></details><details><summary>Сколько стоит?</summary><p>Со своим ключом плагин бесплатный, токены оплачиваешь провайдеру. В режиме Kora 5000 токенов бесплатно, дальше платно. Цены пакетов пока предварительные.</p></details><details><summary>Можно ли пользоваться аккаунтом Kora уже сейчас?</summary><p>Пока нет: сервер Kora и оплата ещё не запущены для публичного использования. В релизе 0.2.0 по умолчанию адрес сервера локальный. Используй свой API-ключ.</p></details><details><summary>На каком языке плагин?</summary><p>Интерфейс на русском и английском. Документация в репозитории написана по-русски.</p></details></div></div></section>
 </main>
 <footer><div class="wrap foot"><div><p class="brand"><span class="logo" aria-hidden="true">K</span>Kora Learning</p><p class="fine">Плагин Kora Learning для Obsidian — часть проекта Kora. Лицензия MIT.</p><p class="fine">Не является официальным продуктом Obsidian. Obsidian — торговая марка Dynalist Inc.</p></div>
 <ul><li><a href="https://github.com/ivanrevich/kora-obsidian-plugin">GitHub</a></li><li><a href="https://github.com/ivanrevich/kora-obsidian-plugin/releases">Релизы</a></li><li><a href="https://github.com/ivanrevich/kora-obsidian-plugin/issues">Сообщить об ошибке</a></li><li><a href="https://github.com/ivanrevich/kora-obsidian-plugin/tree/main/docs">Документация</a></li><li><a href="https://github.com/ivanrevich">Автор</a></li><li><a href="/privacy/">Политика конфиденциальности</a></li><li><a href="/terms/">Оферта</a></li><li><a class="lang" href="/en/" hreflang="en" lang="en" aria-label="English version">EN</a></li></ul></div></footer>
