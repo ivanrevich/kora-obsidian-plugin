@@ -92,3 +92,24 @@ nav a[aria-current=page]{color:var(--fg);font-weight:600}
 .after{margin-top:20px;border:1px solid var(--line);border-radius:var(--r);padding:20px 24px;background:var(--card)}.after h3{font-size:18px;margin-bottom:8px}.after p{margin:0;color:var(--mut);font-size:15.5px}
 @media (max-width:980px){.inst3{grid-template-columns:1fr 1fr}}
 @media (max-width:640px){.inst3{grid-template-columns:1fr}.inst3 .btn{width:100%;text-align:center}}
+
+/* Install section refinements */
+.badge{display:inline-block;width:fit-content;max-width:100%}
+.inst3{gap:20px}
+.inst3 .card{padding:28px;gap:14px}
+.inst3 .card h3{font-size:20px;line-height:1.3}
+.inst3 .card p{line-height:1.6}
+.inst3 .fine{font-size:14px;line-height:1.6;margin:0}
+.inst3 .recb{margin:0 0 2px}
+.inst3 ol{font-size:15px;line-height:1.6}
+.inst3 li{margin:8px 0}
+.inst3 .btn{margin:2px 0}
+button.tab,button.copy{-webkit-appearance:none;appearance:none}
+.tabs{gap:8px;margin:2px 0}
+.tab{padding:7px 14px;border-radius:99px}
+.tab:hover{border-color:var(--fg);color:var(--fg)}
+.tab:focus-visible,.copy:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.cmd{padding:10px 12px;line-height:1.5}
+.copy{padding:4px 10px;white-space:nowrap}
+.soonline,.after{margin-top:24px}
+@media (max-width:640px){.inst3 .card{padding:22px 20px}}
