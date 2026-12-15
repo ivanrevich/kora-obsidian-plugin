@@ -1,6 +1,7 @@
 import { Modal, Notice, Setting, type App } from "obsidian";
 import type KoraPlugin from "../main";
 import { t } from "../i18n";
+import { authErrorKey } from "../api/errors";
 
 /** Sign in / create account (email + 6-digit code + password). */
 export class AuthModal extends Modal {
@@ -70,6 +71,16 @@ export class AuthModal extends Modal {
 			);
 	}
 
+	private sentInfo(devCode?: string): string {
+		return t("codeSent", { email: this.email }) + " " + t("checkSpam") + (devCode ? " " + t("devCode", { code: devCode }) : "");
+	}
+
+	/** Clear message in the UI language instead of a raw HTTP / network error. */
+	private friendly(e: unknown): string {
+		const key = authErrorKey(e);
+		return key ? t(key) : ((e as Error).message ?? String(e));
+	}
+
 	private async submit(): Promise<void> {
 		const api = this.plugin.backend();
 		this.error = "";
@@ -77,7 +88,7 @@ export class AuthModal extends Modal {
 			if (this.mode === "register") {
 				const r = await api.register(this.email, this.password);
 				this.mode = "code";
-				this.info = t("codeSent", { email: this.email }) + (r.devCode ? " " + t("devCode", { code: r.devCode }) : "");
+				this.info = this.sentInfo(r.devCode);
 			} else if (this.mode === "code") {
 				const r = await api.verify(this.email, this.code);
 				await this.plugin.setSession(r.token, r.email, r.balance);
@@ -95,9 +106,11 @@ export class AuthModal extends Modal {
 			const err = e as { status?: number; message?: string; body?: { needsVerification?: boolean } };
 			if (err.body?.needsVerification) {
 				this.mode = "code";
-				this.info = t("codeSent", { email: this.email });
+				this.info = this.sentInfo();
+				this.error = "";
+			} else {
+				this.error = this.friendly(e);
 			}
-			this.error = err.message ?? String(e);
 		}
 		this.draw();
 	}
@@ -105,10 +118,10 @@ export class AuthModal extends Modal {
 	private async resend(): Promise<void> {
 		try {
 			const r = await this.plugin.backend().resend(this.email);
-			this.info = t("codeSent", { email: this.email }) + (r.devCode ? " " + t("devCode", { code: r.devCode }) : "");
+			this.info = this.sentInfo(r.devCode);
 			this.error = "";
 		} catch (e) {
-			this.error = (e as Error).message;
+			this.error = this.friendly(e);
 		}
 		this.draw();
 	}

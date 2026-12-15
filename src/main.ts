@@ -7,7 +7,7 @@ import { AuthModal } from "./ui/authModal";
 import { KoraSettingTab } from "./ui/settingsTab";
 import { defaultData, DEFAULT_SETTINGS, type KoraData, type KoraSettings } from "./settings";
 import { getDeviceInfo } from "./device";
-import { KoraBackend, type DeviceInfo } from "./api/backend";
+import { BACKEND_URL, KoraBackend, type DeviceInfo } from "./api/backend";
 import { AnthropicClient, GeminiClient, KoraClient, OpenAICompatibleClient, type ChatOptions, type ChatResult, type LlmClient } from "./llm/providers";
 import { HttpError, type HttpFn } from "./llm/http";
 import { formatTokens, type ChatMessage } from "./core/tokens";
@@ -40,9 +40,12 @@ export default class KoraPlugin extends Plugin {
 	async onload(): Promise<void> {
 		const loaded = ((await this.loadData()) ?? {}) as Partial<KoraData>;
 		this.data = { ...defaultData(), ...loaded, settings: { ...DEFAULT_SETTINGS, ...(loaded.settings ?? {}) } };
+		// the server address is no longer a setting: drop any old saved value (older versions saved http://localhost:8787 here)
+		const hadBackendUrl = "backendUrl" in (this.data.settings as object);
+		delete (this.data.settings as unknown as Record<string, unknown>).backendUrl;
 		setLanguage(this.cfg.uiLanguage);
 		this.device = await getDeviceInfo(this.data.installationId);
-		if (this.data.installationId !== this.device.installationId) {
+		if (this.data.installationId !== this.device.installationId || hadBackendUrl) {
 			this.data.installationId = this.device.installationId;
 			await this.save();
 		}
@@ -70,6 +73,11 @@ export default class KoraPlugin extends Plugin {
 		this.addSettingTab(new KoraSettingTab(this.app, this));
 		this.statusEl = this.addStatusBarItem();
 		this.statusEl.addClass("kora-status");
+		this.statusEl.setAttr("aria-label", t("cmdToggle"));
+		this.statusEl.onclick = () => {
+			if (this.cfg.mode === "kora" && !this.data.session) this.openAuth();
+			else if (!this.toggleBox(true)) new Notice(t("openNoteFirst"));
+		};
 		this.refreshStatus();
 
 		// keep plans / progress / cards attached to notes when they are renamed or deleted
@@ -82,6 +90,17 @@ export default class KoraPlugin extends Plugin {
 			}),
 		);
 		this.registerInterval(window.setInterval(() => this.refreshStatus(), 60_000));
+
+		// show the panel under notes without having to find the command first
+		this.app.workspace.onLayoutReady(() => this.autoOpenBox());
+		this.registerEvent(this.app.workspace.on("active-leaf-change", () => this.autoOpenBox()));
+		this.registerEvent(
+			this.app.workspace.on("file-open", () => {
+				const v = this.activeEditorView();
+				if (v) this.dismissed.delete(v);
+				this.autoOpenBox();
+			}),
+		);
 		if (this.cfg.mode === "kora" && this.data.session) void this.refreshAccount(false);
 	}
 
@@ -104,6 +123,24 @@ export default class KoraPlugin extends Plugin {
 		return box;
 	}
 
+	/** editors where the user closed the panel with × (do not reopen automatically until another note is opened) */
+	dismissed = new WeakSet<EditorView>();
+
+	/** Open the panel under the note in the active editor (setting "Show the Kora panel under notes"). */
+	autoOpenBox(attempt = 0): void {
+		if (!this.cfg.autoOpenBox) return;
+		const view = this.activeEditorView();
+		if (!view) {
+			if (attempt < 5) window.setTimeout(() => this.autoOpenBox(attempt + 1), 200);
+			return;
+		}
+		if (this.dismissed.has(view)) return;
+		const isOpen = this.boxState ? (view.state.field(this.boxState, false)?.open ?? false) : false;
+		if (isOpen) return;
+		view.dispatch({ effects: setBoxOpen.of(true) });
+		this.boxFor(view).render();
+	}
+
 	private activeEditorView(): EditorView | null {
 		const mv = this.app.workspace.getActiveViewOfType(MarkdownView);
 		return ((mv?.editor as unknown as { cm?: EditorView } | undefined)?.cm) ?? null;
@@ -116,6 +153,8 @@ export default class KoraPlugin extends Plugin {
 		const box = this.boxFor(view);
 		const isOpen = this.boxState ? (view.state.field(this.boxState, false)?.open ?? false) : box.dom.isConnected;
 		const open = force ?? !isOpen;
+		if (open) this.dismissed.delete(view);
+		else this.dismissed.add(view);
 		view.dispatch({ effects: setBoxOpen.of(open) });
 		if (open) {
 			box.render();
@@ -132,7 +171,7 @@ export default class KoraPlugin extends Plugin {
 		if (s.mode === "kora") {
 			if (!this.data.session) throw Object.assign(new Error(t("notSignedIn")), { koraAction: "signin" });
 			return new KoraClient(obsidianHttp, {
-				backendUrl: s.backendUrl,
+				backendUrl: BACKEND_URL,
 				sessionToken: this.data.session.token,
 				deviceId: this.device.installationId,
 				model: s.koraModel || undefined,
@@ -178,7 +217,7 @@ export default class KoraPlugin extends Plugin {
 	// ---------- account
 
 	backend(): KoraBackend {
-		return new KoraBackend(obsidianHttp, this.cfg.backendUrl, this.device);
+		return new KoraBackend(obsidianHttp, BACKEND_URL, this.device);
 	}
 
 	async setSession(token: string, email: string, balance: number): Promise<void> {

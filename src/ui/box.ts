@@ -58,6 +58,7 @@ export class KoraBox {
 	}
 
 	close(): void {
+		this.plugin.dismissed.add(this.view);
 		this.view.dispatch({ effects: setBoxOpen.of(false) });
 	}
 

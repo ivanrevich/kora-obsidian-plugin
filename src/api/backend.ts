@@ -44,6 +44,9 @@ export interface TelegramLink {
 	expiresInSeconds: number;
 }
 
+/** The one production Kora server. Not configurable: old saved addresses (e.g. a local test server) are ignored. */
+export const BACKEND_URL = "https://api.koramind.space";
+
 /** Public legal pages (also linked from the README and the Obsidian catalog entry). */
 export const PRIVACY_URL = "https://koramind.space/privacy/";
 export const TERMS_URL = "https://koramind.space/terms/";

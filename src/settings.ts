@@ -7,8 +7,6 @@ export type Provider = "openai" | "anthropic" | "gemini";
 
 export interface KoraSettings {
 	mode: AccessMode;
-	/** Kora backend. Default is a locally running backend (see backend/). */
-	backendUrl: string;
 	/** optional model id on the Kora backend (empty = server default) */
 	koraModel: string;
 	provider: Provider;
@@ -25,11 +23,12 @@ export interface KoraSettings {
 	autoAddCards: boolean;
 	/** "Guess first": ask a prediction question before each theory step */
 	guessFirst: boolean;
+	/** show the Kora panel under every note automatically (it can still be closed with ×) */
+	autoOpenBox: boolean;
 }
 
 export const DEFAULT_SETTINGS: KoraSettings = {
 	mode: "kora",
-	backendUrl: "https://api.koramind.space",
 	koraModel: "",
 	provider: "openai",
 	baseUrl: "https://api.openai.com/v1",
@@ -43,6 +42,7 @@ export const DEFAULT_SETTINGS: KoraSettings = {
 	maxOutputTokens: 1200,
 	autoAddCards: false,
 	guessFirst: true,
+	autoOpenBox: true,
 };
 
 export const PROVIDER_PRESETS: { id: string; label: string; provider: Provider; baseUrl: string; model: string }[] = [

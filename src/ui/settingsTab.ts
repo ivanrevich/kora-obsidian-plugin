@@ -61,15 +61,6 @@ export class KoraSettingTab extends PluginSettingTab {
 				acc.addButton((b) => b.setButtonText("Sign in / create account").setCta().onClick(() => this.plugin.openAuth(() => this.display())));
 			}
 			new Setting(containerEl)
-				.setName("Backend URL")
-				.setDesc("Kora server. Default is a backend running on this computer (see the repository docs).")
-				.addText((tx) =>
-					tx.setValue(s.backendUrl).onChange(async (v) => {
-						s.backendUrl = v.trim();
-						await save();
-					}),
-				);
-			new Setting(containerEl)
 				.setName("Model")
 				.setDesc("Optional model id offered by the Kora server; empty = server default. Pricier models cost more tokens per token (see /v1/models).")
 				.addText((tx) =>
@@ -230,6 +221,15 @@ export class KoraSettingTab extends PluginSettingTab {
 			.addToggle((tg) =>
 				tg.setValue(s.guessFirst).onChange(async (v) => {
 					s.guessFirst = v;
+					await save();
+				}),
+			);
+		new Setting(containerEl)
+			.setName("Show the Kora panel under notes")
+			.setDesc("Open the Kora panel (ask, plan, questions, review) under every note automatically. You can close it with ×; the status bar item and the ribbon icon bring it back.")
+			.addToggle((tg) =>
+				tg.setValue(s.autoOpenBox).onChange(async (v) => {
+					s.autoOpenBox = v;
 					await save();
 				}),
 			);

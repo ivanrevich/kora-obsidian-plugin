@@ -15,6 +15,10 @@
 	user-select: text;
 }
 
+.kora-status {
+	cursor: pointer;
+}
+
 .kora-box input[type="checkbox"],
 .kora-box input[type="radio"] {
 	--checkbox-color: var(--text-normal);

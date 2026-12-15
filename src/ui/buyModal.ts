@@ -1,6 +1,7 @@
 import { Modal, Notice, Setting, type App } from "obsidian";
 import type KoraPlugin from "../main";
 import { t } from "../i18n";
+import { authErrorKey } from "../api/errors";
 import { PRIVACY_URL, TERMS_URL, type PayMethod, type TokenPackage } from "../api/backend";
 import { formatTokens } from "../core/tokens";
 
@@ -34,7 +35,7 @@ export class BuyModal extends Modal {
 			this.packages = r.packages;
 			this.methods = r.methods;
 		} catch (e) {
-			this.error = (e as Error).message;
+			this.error = authErrorKey(e) === "errNetwork" ? t("errNetwork") : (e as Error).message;
 		}
 		this.loading = false;
 		this.draw();
@@ -42,7 +43,7 @@ export class BuyModal extends Modal {
 
 	private fail(e: unknown): void {
 		const err = e as Error & { status?: number };
-		this.error = err.status === 503 ? t("payNotConfigured") : err.message;
+		this.error = err.status === 503 ? t("payNotConfigured") : authErrorKey(e) === "errNetwork" ? t("errNetwork") : err.message;
 		this.draw();
 	}
 
