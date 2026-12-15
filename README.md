@@ -20,7 +20,7 @@ It is part of [Kora](https://koramind.space), an AI learning app. This plugin is
 
 Please read this before installing. These are required by the [Obsidian developer policies](https://docs.obsidian.md/Developer+policies).
 
-- **Payment is required for full access (Optional payments).** You can use the plugin for free with **your own API key** of any supported provider. If you use a **Kora account** instead, the first **5000 tokens are free**; after that Kora access is paid. *(Payments are not live yet in v0.1.0, see [docs/backend.md](docs/backend.md).)*
+- **Payment is required for full access (Optional payments).** You can use the plugin for free with **your own API key** of any supported provider. If you use a **Kora account** instead, the first **5000 tokens are free**; after that Kora access is paid. Payment (card, Russian and foreign, or Telegram Stars) is implemented but not switched on yet, see [docs/payments.md](docs/payments.md). Legal: [Privacy policy](https://koramind.space/privacy/) ([source](landing/privacy/index.html)) · [Public offer / terms](https://koramind.space/terms/) ([source](landing/terms/index.html)).
 - **Account required for Kora access only.** A Kora account (email, confirmation code, password) is needed only for the Kora access mode. With your own API key no account is needed.
 - **Network use.** The plugin sends the text of the current note (trimmed to about 12 000 characters), your request and, for "Explain", the selected fragment to:
   - **your own key mode:** the AI provider you configured (OpenAI-compatible endpoint, Anthropic or Google Gemini), directly from Obsidian;
@@ -68,6 +68,7 @@ No default hotkeys are set; assign your own in Settings → Hotkeys.
 
 - [Build](docs/build.md) · [Run locally](docs/run.md) · [Code architecture](docs/architecture.md)
 - [Backend: accounts, tokens, proxy](docs/backend.md) · [Own API key](docs/own-api-key.md)
+- [Payments: card + Telegram Stars, env vars, registration](docs/payments.md) · [Privacy policy](https://koramind.space/privacy/) · [Terms](https://koramind.space/terms/)
 - [Testing](docs/testing.md) · [Publishing to Community plugins](docs/publishing.md) · [Roadmap / TODO](docs/roadmap.md)
 
 ## Кратко по-русски

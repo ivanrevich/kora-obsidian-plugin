@@ -44,6 +44,8 @@ Workflow соберёт плагин, прогонит тесты, создас�
 
 ## 4. Перед публикацией обязательно
 
+- Раскрытия для каталога: политика конфиденциальности (https://koramind.space/privacy/, исходник `landing/privacy/index.html`) и оферта (https://koramind.space/terms/) должны быть опубликованы и заполнены (поля [ЗАПОЛНИТЬ]), а README содержит раздел Disclosures с платёжным режимом (см. [payments.md](payments.md)).
+
 - Развернуть бэкенд по HTTPS и поменять `DEFAULT_SETTINGS.backendUrl` (сейчас `http://localhost:8787`), иначе у пользователей режим Kora работать не будет.
 - Подключить отправку писем и оплату (см. [backend.md](backend.md)), выключить `DEV_EXPOSE_CODES`.
 - Политика конфиденциальности и условия на koramind.space — ссылки в README.
