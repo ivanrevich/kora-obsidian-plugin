@@ -63,6 +63,7 @@ export default class KoraPlugin extends Plugin {
 		});
 		this.addCommand({ id: "review-cards", name: t("cmdReview"), editorCallback: () => this.toggleBox(true)?.openReview() });
 		this.addCommand({ id: "explain-selection", name: t("cmdExplain"), editorCallback: () => void this.toggleBox(true)?.runExplain() });
+		this.addCommand({ id: "ask-own-question", name: t("cmdQgen"), editorCallback: () => void this.toggleBox(true)?.runQgen() });
 		this.addCommand({ id: "sign-in", name: t("cmdSignIn"), callback: () => this.openAuth() });
 
 		this.addSettingTab(new KoraSettingTab(this.app, this));

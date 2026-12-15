@@ -225,6 +225,15 @@ export class KoraSettingTab extends PluginSettingTab {
 					}),
 			);
 		new Setting(containerEl)
+			.setName("Guess first")
+			.setDesc("Before each theory step, ask a prediction question and show the answer and feedback before the step (pretesting).")
+			.addToggle((tg) =>
+				tg.setValue(s.guessFirst).onChange(async (v) => {
+					s.guessFirst = v;
+					await save();
+				}),
+			);
+		new Setting(containerEl)
 			.setName("Add checked questions to review automatically")
 			.addToggle((tg) =>
 				tg.setValue(s.autoAddCards).onChange(async (v) => {

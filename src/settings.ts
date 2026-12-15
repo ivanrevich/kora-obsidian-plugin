@@ -23,6 +23,8 @@ export interface KoraSettings {
 	questionTypes: QuestionType[];
 	maxOutputTokens: number;
 	autoAddCards: boolean;
+	/** "Guess first": ask a prediction question before each theory step */
+	guessFirst: boolean;
 }
 
 export const DEFAULT_SETTINGS: KoraSettings = {
@@ -40,6 +42,7 @@ export const DEFAULT_SETTINGS: KoraSettings = {
 	questionTypes: ["single", "multiple", "truefalse", "numeric", "short", "open"],
 	maxOutputTokens: 1200,
 	autoAddCards: false,
+	guessFirst: true,
 };
 
 export const PROVIDER_PRESETS: { id: string; label: string; provider: Provider; baseUrl: string; model: string }[] = [

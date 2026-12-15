@@ -10,12 +10,17 @@ import { checkLocal, parseGrade, parseQuestions, questionsToMarkdown, correctAns
 import { askMessages, explainMessages, gradeMessages, planMessages, questionsMessages, stepMessages, summaryMessages } from "../core/prompts";
 import { describeInterval, dueCards, newCard, review, type Card, type Grade } from "../core/srs";
 import type { StudyPlan } from "../core/plan";
+import { checkGuessLocal, parseGuessGrade, parsePretest, pretestToMarkdown, type Guess, type PretestQuestion } from "../core/pretest";
+import { cleanQuestions, goodQuestions, MAX_OWN_QUESTIONS, parseFragment, parseQgenGrade, qgenToMarkdown, type QgenFragment, type QgenResult } from "../core/qgen";
+import { pretestGradeMessages, pretestMessages, qgenFragmentMessages, qgenGradeMessages } from "../core/prompts";
 
 type ViewState =
 	| { kind: "home" }
 	| { kind: "result"; markdown: string; onInsert?: () => void; again?: () => void }
 	| { kind: "quiz"; questions: Question[]; responses: (Response | undefined)[]; results: (CheckResult | undefined)[]; checked: boolean; topic: string }
 	| { kind: "review"; scope: "note" | "all"; card?: Card; revealed: boolean }
+	| { kind: "pretest"; plan: StudyPlan; index: number; q: PretestQuestion; guess?: Guess }
+	| { kind: "qgen"; frag: QgenFragment; questions: string[]; result?: QgenResult }
 	| { kind: "error"; message: string; action?: "settings" | "signin" | "buy" };
 
 /** One controller per editor: owns the box DOM and its state. */
@@ -128,20 +133,102 @@ export class KoraBox {
 		});
 	}
 
-	private async runStep(plan: StudyPlan): Promise<void> {
+	private async runStep(plan: StudyPlan, guessFirst = this.plugin.cfg.guessFirst): Promise<void> {
 		const index = plan.done;
 		const step = plan.steps[index];
 		if (!step) return;
 		const s = this.plugin.cfg;
+		if (guessFirst) {
+			await this.withAi(async () => {
+				const res = await this.plugin.chat(pretestMessages(plan, index, noteContext(this.noteText()), s.language), { maxTokens: 500, json: true });
+				this.state = { kind: "pretest", plan, index, q: parsePretest(res.text) };
+			});
+			return;
+		}
 		await this.aiResult(
 			() => stepMessages(plan, index, noteContext(this.noteText()), s.language),
-			() => {
-				plan.done = Math.max(plan.done, index + 1);
-				this.touchProgress();
-				void this.plugin.save();
-			},
+			() => this.stepInserted(plan, index),
 			(md) => normalizeStepMarkdown(md, index, step, t("stepLabel")),
 		);
+	}
+
+	private stepInserted(plan: StudyPlan, index: number): void {
+		plan.done = Math.max(plan.done, index + 1);
+		this.touchProgress();
+		void this.plugin.save();
+	}
+
+	/** Guess first: check the guess (locally or with the model), then generate the step; both go into one result. */
+	private async finishPretest(st: Extract<ViewState, { kind: "pretest" }>, skip: boolean): Promise<void> {
+		const s = this.plugin.cfg;
+		const step = st.plan.steps[st.index];
+		if (!step) return;
+		await this.withAi(async () => {
+			let callout = "";
+			if (!skip) {
+				const guess = st.guess;
+				let res = guess ? checkGuessLocal(st.q, guess) : undefined;
+				if (res?.status === "needs-ai" && guess?.kind === "text") {
+					const g = await this.plugin.chat(pretestGradeMessages(st.q, guess.text, s.language), { maxTokens: 300, json: true });
+					res = parseGuessGrade(g.text);
+				}
+				callout = pretestToMarkdown(st.q, guess, res, { title: t("guessTitle"), yourGuess: t("yourGuess"), answer: t("answerLabel"), noGuess: t("noGuess") });
+			}
+			const r = await this.plugin.chat(stepMessages(st.plan, st.index, noteContext(this.noteText()), s.language), { maxTokens: s.maxOutputTokens });
+			const stepMd = normalizeStepMarkdown(r.text, st.index, step, t("stepLabel"));
+			this.state = {
+				kind: "result",
+				markdown: callout ? `${callout}\n${stepMd}` : stepMd,
+				onInsert: () => this.stepInserted(st.plan, st.index),
+				again: () => void this.runStep(st.plan),
+			};
+		});
+	}
+
+	// ---------- Ask your own question
+
+	async runQgen(): Promise<void> {
+		const sel = this.view.state.selection.main;
+		const selected = this.view.state.sliceDoc(sel.from, sel.to).trim();
+		if (selected) {
+			this.state = { kind: "qgen", frag: { title: "", fragment: selected }, questions: [] };
+			this.render();
+			return;
+		}
+		await this.newFragment();
+	}
+
+	private async newFragment(): Promise<void> {
+		const note = noteContext(this.noteText(), 8000);
+		const topic = this.draft.trim();
+		if (!note && !topic) return this.toast(t("emptyNote"));
+		await this.withAi(async () => {
+			const res = await this.plugin.chat(qgenFragmentMessages(note, topic, this.plugin.cfg.language), { maxTokens: 500, json: true });
+			this.state = { kind: "qgen", frag: parseFragment(res.text), questions: [] };
+		});
+	}
+
+	private async rateQgen(st: Extract<ViewState, { kind: "qgen" }>): Promise<void> {
+		const asked = cleanQuestions(st.questions);
+		if (asked.length === 0) return this.toast(t("needQuestion"));
+		await this.withAi(async () => {
+			const res = await this.plugin.chat(qgenGradeMessages(st.frag.fragment, asked, this.plugin.cfg.language), { maxTokens: 1200, json: true });
+			st.questions = asked;
+			st.result = parseQgenGrade(res.text, asked);
+			this.state = st;
+		});
+	}
+
+	private addRawCards(items: { front: string; back: string }[], silent = false): void {
+		const now = Date.now();
+		for (const it of items) {
+			const id = `${this.path}::${it.front}`.slice(0, 300);
+			if (this.plugin.data.cards.some((c) => c.id === id)) continue;
+			this.plugin.data.cards.push(newCard(this.path, it.front, it.back, now, id));
+		}
+		void this.plugin.save();
+		if (!silent) new Notice(t("cardsAdded"));
+		this.plugin.refreshStatus();
 	}
 
 	private async checkQuiz(): Promise<void> {
@@ -171,17 +258,13 @@ export class KoraBox {
 	}
 
 	private addCards(qs: Question[], silent = false): void {
-		const now = Date.now();
-		for (const q of qs) {
-			const front = q.options ? `${q.prompt}\n\n${q.options.map((o) => `- ${o}`).join("\n")}` : q.prompt;
-			const back = `**${correctAnswerText(q)}**${q.explanation ? `\n\n${q.explanation}` : ""}`;
-			const id = `${this.path}::${q.prompt}`.slice(0, 300);
-			if (this.plugin.data.cards.some((c) => c.id === id)) continue;
-			this.plugin.data.cards.push(newCard(this.path, front, back, now, id));
-		}
-		void this.plugin.save();
-		if (!silent) new Notice(t("cardsAdded"));
-		this.plugin.refreshStatus();
+		this.addRawCards(
+			qs.map((q) => ({
+				front: q.options ? `${q.prompt}\n\n${q.options.map((o) => `- ${o}`).join("\n")}` : q.prompt,
+				back: `**${correctAnswerText(q)}**${q.explanation ? `\n\n${q.explanation}` : ""}`,
+			})),
+			silent,
+		);
 	}
 
 	private nextCard(scope: "note" | "all"): Card | undefined {
@@ -271,6 +354,10 @@ export class KoraBox {
 				return this.renderReview(body, this.state);
 			case "error":
 				return this.renderError(body, this.state);
+			case "pretest":
+				return this.renderPretest(body, this.state);
+			case "qgen":
+				return this.renderQgen(body, this.state);
 		}
 	}
 
@@ -316,10 +403,12 @@ export class KoraBox {
 		const plan = this.plugin.data.plans[this.path];
 		if (plan && plan.done < plan.steps.length) {
 			this.btn(row, `${t("nextStep")} (${plan.done + 1}/${plan.steps.length})`, () => void this.runStep(plan), "mod-cta");
+			if (!this.plugin.cfg.guessFirst) this.btn(row, t("guessFirst"), () => void this.runStep(plan, true));
 		} else {
 			this.btn(row, t("plan"), () => void this.runPlan(), plan ? "" : "mod-cta");
 		}
 		this.btn(row, t("questions"), () => void this.runQuestions());
+		this.btn(row, t("myQuestions"), () => void this.runQgen());
 		this.btn(row, t("explain"), () => void this.runExplain());
 		this.btn(row, t("summary"), () => void this.runSummary());
 		const due = dueCards(this.plugin.data.cards, Date.now()).length;
@@ -465,6 +554,102 @@ export class KoraBox {
 			this.state = { kind: "home" };
 			this.render();
 		});
+	}
+
+	private goHome(): void {
+		this.state = { kind: "home" };
+		this.render();
+	}
+
+	private renderPretest(body: HTMLElement, st: Extract<ViewState, { kind: "pretest" }>): void {
+		const step = st.plan.steps[st.index];
+		body.createDiv({ cls: "kora-hint", text: `${t("guessTitle")} · ${t("stepOf", { n: st.index + 1, m: st.plan.steps.length })}${step ? ` · ${step.title}` : ""}` });
+		const card = body.createDiv({ cls: "kora-q" });
+		this.renderMarkdown(card.createDiv({ cls: "kora-q-prompt" }), st.q.prompt);
+		if (st.q.type === "single" && st.q.options) {
+			st.q.options.forEach((opt, j) => {
+				const label = card.createEl("label", { cls: "kora-opt" });
+				const input = label.createEl("input", { attr: { type: "radio", name: "kora-guess" } });
+				input.checked = st.guess?.kind === "option" && st.guess.index === j;
+				input.onchange = () => (st.guess = { kind: "option", index: j });
+				label.createSpan({ text: opt });
+			});
+		} else {
+			const ta = card.createEl("textarea", { cls: "kora-answer", attr: { rows: "2", placeholder: t("yourGuess") } });
+			ta.value = st.guess?.kind === "text" ? st.guess.text : "";
+			ta.oninput = () => (st.guess = { kind: "text", text: ta.value });
+			this.inputEl = ta;
+		}
+		body.createDiv({ cls: "kora-muted", text: t("guessHint") });
+		const row = body.createDiv({ cls: "kora-actions" });
+		this.btn(row, t("checkGuess"), () => void this.finishPretest(st, false), "mod-cta");
+		this.btn(row, t("skipGuess"), () => void this.finishPretest(st, true));
+		this.btn(row, t("back"), () => this.goHome());
+	}
+
+	private renderQgen(body: HTMLElement, st: Extract<ViewState, { kind: "qgen" }>): void {
+		body.createDiv({ cls: "kora-hint", text: `${t("qgenTitle")}${st.frag.title ? ` · ${st.frag.title}` : ""}` });
+		this.renderMarkdown(body.createDiv({ cls: "kora-card markdown-rendered" }), st.frag.fragment);
+		const res = st.result;
+		if (!res) {
+			body.createDiv({ cls: "kora-muted kora-gap", text: t("qgenHint") });
+			for (let i = 0; i < MAX_OWN_QUESTIONS; i++) {
+				const input = body.createEl("input", { cls: "kora-answer kora-qgen-input", attr: { type: "text", placeholder: t("questionN", { n: i + 1 }) } });
+				input.value = st.questions[i] ?? "";
+				input.oninput = () => (st.questions[i] = input.value);
+				if (i === 0) this.inputEl = input as unknown as HTMLTextAreaElement;
+			}
+			const row = body.createDiv({ cls: "kora-actions" });
+			this.btn(row, t("rate"), () => void this.rateQgen(st), "mod-cta");
+			this.btn(row, t("newFragment"), () => void this.newFragment());
+			this.btn(row, t("back"), () => this.goHome());
+			return;
+		}
+		res.ratings.forEach((r, i) => {
+			const card = body.createDiv({ cls: "kora-q" });
+			card.toggleClass("is-correct", r.score >= 7);
+			card.toggleClass("is-partial", r.score >= 4 && r.score < 7);
+			card.toggleClass("is-incorrect", r.score < 4);
+			const lines = [
+				`**${i + 1}.** ${r.question} — **${r.score}/10**`,
+				`${t("depth")} ${r.depth}/5 · ${t("precision")} ${r.precision}/5 · ${t("relevance")} ${r.relevance}/5`,
+			];
+			if (r.comment) lines.push(r.comment);
+			if (r.improved) lines.push(`${t("stronger")}: *${r.improved}*`);
+			this.renderMarkdown(card, lines.join("\n\n"));
+		});
+		if (res.examples.length) {
+			const ex = body.createDiv({ cls: "kora-feedback" });
+			this.renderMarkdown(ex, `**${t("examples")}**\n\n${res.examples.map((e) => `- ${e.question}`).join("\n")}`);
+		}
+		const row = body.createDiv({ cls: "kora-actions" });
+		this.btn(
+			row,
+			t("insert"),
+			() => {
+				this.insert(
+					qgenToMarkdown(st.frag, res, {
+						title: t("qgenTitle"),
+						fragment: t("fragment"),
+						yourQuestions: t("yourQuestions"),
+						stronger: t("stronger"),
+						examples: t("examples"),
+						depth: t("depth"),
+						precision: t("precision"),
+						relevance: t("relevance"),
+					}),
+				);
+				this.goHome();
+			},
+			"mod-cta",
+		);
+		this.btn(row, t("addGood"), () => {
+			const good = goodQuestions(res);
+			if (good.length === 0) return this.toast(t("noGood"));
+			this.addRawCards(good.map((g) => ({ front: g.question, back: g.answer })));
+		});
+		this.btn(row, t("newFragment"), () => void this.newFragment());
+		this.btn(row, t("back"), () => this.goHome());
 	}
 
 	private renderError(body: HTMLElement, st: Extract<ViewState, { kind: "error" }>): void {

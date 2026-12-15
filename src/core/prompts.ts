@@ -6,7 +6,7 @@ import type { Question, QuestionType } from "./questions";
  * Every system prompt starts with "KORA_TASK: <name>" so the backend mock
  * provider (and logs) can tell tasks apart. Real models simply ignore it.
  */
-export type Task = "plan" | "step" | "questions" | "grade" | "explain" | "summary" | "ask";
+export type Task = "plan" | "step" | "questions" | "grade" | "explain" | "summary" | "ask" | "pretest" | "pretest_grade" | "qgen_fragment" | "qgen_grade";
 
 const BASE = `You are Kora, a patient tutor that lives inside the user's Obsidian note.
 Write clean Obsidian-flavoured Markdown: headings, short paragraphs, lists, tables, $LaTeX$ for formulas, fenced code.
@@ -79,5 +79,54 @@ export function askMessages(question: string, note: string, language: string): C
 	return [
 		sys("ask", language, "Answer the question using the note as context. Start with a '### ' heading that restates the question briefly."),
 		{ role: "user", content: `Question: ${question}\n\nNote:\n${note || "(empty)"}` },
+	];
+}
+
+// ---------- Guess first (pretesting)
+
+export function pretestMessages(plan: StudyPlan, index: number, note: string, language: string): ChatMessage[] {
+	const step = plan.steps[index];
+	return [
+		sys(
+			"pretest",
+			language,
+			`Before the learner reads the next lesson step, ask ONE prediction question about its key idea that they probably cannot answer yet but can reasonably guess (pretesting). Prefer a "what do you think happens / why / which" question. Return ONLY JSON, either {"type":"open","prompt":"...","answer":"short correct answer","explanation":"1-2 sentences"} or {"type":"single","prompt":"...","options":["a","b","c"],"correct":0,"answer":"...","explanation":"..."}. Do not reveal the answer in the prompt.`,
+		),
+		{ role: "user", content: `Course: ${plan.title}\nNext step ${index + 1}: ${step?.title ?? ""} (${step?.goal ?? ""})\n\nThe note so far:\n${note || "(empty)"}` },
+	];
+}
+
+export function pretestGradeMessages(q: { prompt: string; answer: string }, guess: string, language: string): ChatMessage[] {
+	return [
+		sys(
+			"pretest_grade",
+			language,
+			'The learner GUESSED before studying, so be encouraging. Compare the guess with the correct answer. Return ONLY JSON: {"score": number 0..1 (how close the guess is), "feedback": "1-2 sentences: what the guess got right, what was off"}.',
+		),
+		{ role: "user", content: `Question: ${q.prompt}\nCorrect answer: ${q.answer}\nGuess: ${guess}` },
+	];
+}
+
+// ---------- Ask your own question (question generation)
+
+export function qgenFragmentMessages(note: string, topic: string, language: string): ChatMessage[] {
+	return [
+		sys(
+			"qgen_fragment",
+			language,
+			'Pick ONE key theory fragment or fact (2-5 sentences) from the material that is worth asking questions about. If the material is empty, write such a fragment about the topic. Return ONLY JSON: {"title": "short title", "fragment": "the text"}.',
+		),
+		{ role: "user", content: `${topic ? `Topic: ${topic}\n\n` : ""}Material:\n${note || "(empty)"}` },
+	];
+}
+
+export function qgenGradeMessages(fragment: string, questions: string[], language: string): ChatMessage[] {
+	return [
+		sys(
+			"qgen_grade",
+			language,
+			`The learner wrote their own questions about a fragment (question-generation exercise). Rate each question: depth (1-5: recall=1 ... why/how/compare/apply=5), precision (1-5: unambiguous, answerable), relevance (1-5: about the key idea), overall score 0-10, a one-sentence comment, a stronger version of the question and its short answer. Then give 2-3 strong example questions with short answers. Return ONLY JSON: {"ratings":[{"depth":n,"precision":n,"relevance":n,"score":n,"comment":"...","improved":"...","answer":"..."}],"examples":[{"question":"...","answer":"..."}]} with ratings in the same order as the questions.`,
+		),
+		{ role: "user", content: `Fragment:\n${fragment}\n\nQuestions:\n${questions.map((q, i) => `${i + 1}. ${q}`).join("\n")}` },
 	];
 }

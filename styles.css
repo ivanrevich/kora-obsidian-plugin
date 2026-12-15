@@ -142,6 +142,10 @@
 	border-bottom: 1px dashed var(--background-modifier-border);
 }
 
+.kora-q p {
+	margin: 3px 0;
+}
+
 .kora-q-prompt p {
 	margin: 0 0 6px;
 }
@@ -182,6 +186,22 @@
 .kora-score {
 	font-weight: var(--font-semibold, 600);
 	margin-right: 6px;
+}
+
+.kora-hint {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	margin-bottom: 6px;
+}
+
+.kora-gap {
+	margin: 8px 0 4px;
+}
+
+.kora-qgen-input {
+	margin-top: 6px;
 }
 
 .kora-error {
