@@ -24,8 +24,8 @@
 <meta name="twitter:description" content="An Obsidian plugin: an AI box under the last line of your note. Step-by-step theory, six question types, Guess first, your own questions, spaced repetition. Your own API key or a Kora account.">
 <meta name="twitter:image" content="https://koramind.space/og-en.png">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../style.css?v=20261215b">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Kora Learning","applicationCategory":"EducationalApplication","operatingSystem":"Obsidian","softwareVersion":"0.3.4","description":"An Obsidian plugin: an AI box under the last line of your note. Step-by-step theory, six question types, Guess first, your own questions, spaced repetition. Your own API key or a Kora account.","url":"https://koramind.space/en/","license":"https://opensource.org/licenses/MIT","author":{"@type":"Person","name":"Ivan Revich","url":"https://github.com/ivanrevich"},"codeRepository":"https://github.com/ivanrevich/kora-obsidian-plugin"}</script>
+<link rel="stylesheet" href="../style.css?v=20261216a">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Kora Learning","applicationCategory":"EducationalApplication","operatingSystem":"Obsidian","softwareVersion":"0.3.4","description":"An Obsidian plugin: an AI box under the last line of your note. Step-by-step theory, six question types, Guess first, your own questions, spaced repetition. Your own API key or a Kora account.","url":"https://koramind.space/en/","license":"https://opensource.org/licenses/MIT","author":{"@type":"Person","name":"Ivan Revich","url":"https://github.com/ivanrevich"},"codeRepository":"https://github.com/ivanrevich/kora-obsidian-plugin","installUrl":"https://community.obsidian.md/plugins/kora-learning","sameAs":["https://community.obsidian.md/plugins/kora-learning","https://github.com/ivanrevich/kora-obsidian-plugin"]}</script>
 </head>
 <body>
 <header class="top"><div class="wrap bar">
@@ -35,7 +35,7 @@
 </div></header>
 <main>
 <section class="hero"><div class="wrap">
-<p class="tag">Obsidian plugin · version 0.3.4</p>
+<p class="hero-tags"><span class="tag">Obsidian plugin · version 0.3.4</span><a class="tag taglink" href="https://community.obsidian.md/plugins/kora-learning" target="_blank" rel="noopener">In the Obsidian catalog</a></p>
 <h1>Get to the<br>heart of it</h1>
 <p class="lead">Kora adds a small AI box <b>under the last line of your note</b>. It writes theory step by step, asks questions, checks your answers and schedules reviews. Everything you accept goes into the note as plain Markdown.</p>
 <div class="cta"><a class="btn pri" href="#install">Download plugin</a><a class="btn" href="#install">How to install</a></div>
@@ -55,11 +55,23 @@
 <div class="wrap">
 <header class="sh">
 <h2>How to install</h2>
-<p>The plugin is not in the Community plugins catalog yet. The easiest way is to download the installer or the archive right here, from koramind.space.</p>
+<p>The easiest way is to install Kora Learning from the official Community plugins catalog. If that does not suit you, there is an installer, BRAT and a manual install.</p>
 </header>
-<div class="inst3">
+<div class="inst3 inst4">
 <article class="card rec">
-<p class="badge recb">Option 1 · recommended</p>
+<p class="badge recb">Option 1 · easiest</p>
+<h3>Install from the Obsidian catalog</h3>
+<p>Kora Learning is in the official Community plugins catalog. Obsidian downloads the plugin itself and offers updates.</p>
+<div class="btnrow"><a class="btn pri" href="https://community.obsidian.md/plugins/kora-learning" target="_blank" rel="noopener">Install from the Obsidian catalog</a><a class="btn" href="obsidian://show-plugin?id=kora-learning">Open in Obsidian</a></div>
+<ol>
+<li>Open <b>Settings → Community plugins</b> and click <b>Browse</b>.</li>
+<li>Search for <b>Kora Learning</b> and click <b>Install</b>.</li>
+<li>Click <b>Enable</b>. If Restricted mode is on, turn it off first.</li>
+</ol>
+<p class="fine">Or click “Open in Obsidian” to open the plugin page right in the app.</p>
+</article>
+<article class="card">
+<p class="badge recb">Option 2 · automatic install</p>
 <h3>Automatic install</h3>
 <p>The installer finds your Obsidian vaults, downloads the plugin and enables it. No admin rights needed.</p>
 <div class="tabs" role="tablist" aria-label="Operating system">
@@ -86,7 +98,7 @@
 <p class="fine">If you have several vaults, the installer asks where to install, and at the end it offers to open the vault in Obsidian.</p>
 </article>
 <article class="card">
-<p class="badge recb alt-b">Option 2 · if you already use BRAT</p>
+<p class="badge recb alt-b">Option 3 · if you already use BRAT</p>
 <h3>With BRAT</h3>
 <p>BRAT keeps the plugin updated automatically and works on mobile.</p>
 <p><a class="btn" href="obsidian://brat?plugin=ivanrevich/kora-obsidian-plugin">Install via BRAT</a></p>
@@ -97,7 +109,7 @@
 </ol>
 </article>
 <article class="card">
-<p class="badge recb alt-b">Option 3 · manual</p>
+<p class="badge recb alt-b">Option 4 · manual</p>
 <h3>Download plugin</h3>
 <p>An archive with the plugin files, if you prefer not to run the installer.</p>
 <a class="btn pri" href="/download/kora-learning.zip" download>Download plugin</a>
@@ -108,7 +120,7 @@
 </ol>
 </article>
 </div>
-<p class="soonline"><b>Coming to the official catalog:</b> once the Obsidian moderators have reviewed it, the plugin will appear in Community plugins and can be installed in one click.</p>
+<p class="soonline"><b>Now in the official catalog:</b> you can install Kora Learning from the <a href="https://community.obsidian.md/plugins/kora-learning" target="_blank" rel="noopener">Obsidian Community plugins catalog</a>.</p>
 <div class="after">
 <h3>Step 2 · after installing</h3>
 <p>Open the plugin settings (Settings → Kora Learning) and choose how to connect AI: with your own API key the plugin is free, and in Kora mode you get 5000 free tokens to start. Then open a note and click the Kora icon.</p>
@@ -116,11 +128,11 @@
 <p class="fine">The source code is open: <a href="https://github.com/ivanrevich/kora-obsidian-plugin">repository on GitHub</a>.</p>
 <h3 class="sub">What to know before installing</h3><p class="fine top0">These are required by the Obsidian developer policies.</p>
 <div class="grid dis"><article class="card"><h3>Payment for full access</h3><p>With your own API key the plugin is free. With a Kora account the first 5000 tokens are free, after that access is paid.</p></article><article class="card"><h3>Account is optional</h3><p>A Kora account (email, confirmation code, password) is needed only for Kora access. With your own key no account is needed.</p></article><article class="card"><h3>Network use</h3><p>The plugin sends the text of the current note (about 12,000 characters at most), your request and the selected fragment: in own-key mode directly to the provider you configured, in Kora mode to the Kora server, which forwards it to an AI provider. Nothing is sent until you press a button or run a command.</p></article><article class="card"><h3>Device identification</h3><p>Kora mode only, to give one free start per device: a random installation ID and a SHA-256 hash of device properties. Raw values never leave your device. No other telemetry, ads or tracking.</p></article><article class="card"><h3>Local storage</h3><p>Settings, your key, the session token, plans and cards are stored in the plugin's <code>data.json</code> inside the vault in plain text. Do not publish that file.</p></article><article class="card"><h3>Open source</h3><p>The plugin and the reference backend are MIT-licensed and fully in the repository.</p></article></div></div></section>
-<section id="faq" class="sec alt"><div class="wrap"><header class="sh"><h2>FAQ</h2></header><div class="faq"><details><summary>How do I install the plugin?</summary><p>Download the installer or the archive in <a href="#install">How to install</a>. On Windows run <code>install-kora.cmd</code> or run <code>irm https://koramind.space/install.ps1 | iex</code> in PowerShell; on macOS and Linux run <code>curl -fsSL https://koramind.space/install.sh | bash</code>. Manually: download <a href="/download/kora-learning.zip">kora-learning.zip</a> and unzip the <code>kora-learning</code> folder into <code>&lt;vault&gt;/.obsidian/plugins/</code>. BRAT works too if you use it.</p></details><details><summary>Do I need an account?</summary><p>No. A Kora account is only needed for Kora mode. With your own API key everything works without signing up.</p></details><details><summary>Does it work with my own key?</summary><p>Yes. Presets for OpenAI, DeepSeek, OpenRouter, Groq, Ollama (local), Anthropic and Google Gemini, and any other OpenAI-compatible service. Requests go directly from Obsidian to the provider.</p></details><details><summary>What is sent over the network?</summary><p>The text of the current note (about 12,000 characters at most), your request and the selected fragment, only after you press a button or run a command. The recipient is your provider or the Kora server, depending on the mode.</p></details><details><summary>What about privacy?</summary><p>The plugin has no telemetry, ads or tracking. This site has no analytics or cookies either. In Kora mode an installation ID and a device hash are also sent, only for the one free start.</p></details><details><summary>Where is my key stored?</summary><p>In the plugin's <code>data.json</code> inside the vault's config folder, in plain text. The key goes only to the Base URL you set. Do not sync that folder to public places.</p></details><details><summary>Does it edit my notes by itself?</summary><p>The box shows results, and only what you accept goes into the note: a plan, a step, questions, feedback. It is inserted as plain Markdown.</p></details><details><summary>How much does it cost?</summary><p>With your own key the plugin is free and you pay your provider. In Kora mode 5000 tokens are free, then paid. Package prices are preliminary.</p></details><details><summary>Can I use a Kora account right now?</summary><p>Not yet: the Kora server and payments are not launched for public use. Use your own API key.</p></details><details><summary>Which languages?</summary><p>The interface is in Russian and English. The repository documentation is written in Russian.</p></details></div></div></section>
+<section id="faq" class="sec alt"><div class="wrap"><header class="sh"><h2>FAQ</h2></header><div class="faq"><details><summary>How do I install the plugin?</summary><p>The easiest way is to install the plugin from the <a href="https://community.obsidian.md/plugins/kora-learning" target="_blank" rel="noopener">official Obsidian catalog</a>: Settings → Community plugins → Browse → search “Kora Learning” → Install → Enable. Other ways are described in <a href="#install">How to install</a>. On Windows run <code>install-kora.cmd</code> or run <code>irm https://koramind.space/install.ps1 | iex</code> in PowerShell; on macOS and Linux run <code>curl -fsSL https://koramind.space/install.sh | bash</code>. Manually: download <a href="/download/kora-learning.zip">kora-learning.zip</a> and unzip the <code>kora-learning</code> folder into <code>&lt;vault&gt;/.obsidian/plugins/</code>. BRAT works too if you use it.</p></details><details><summary>Do I need an account?</summary><p>No. A Kora account is only needed for Kora mode. With your own API key everything works without signing up.</p></details><details><summary>Does it work with my own key?</summary><p>Yes. Presets for OpenAI, DeepSeek, OpenRouter, Groq, Ollama (local), Anthropic and Google Gemini, and any other OpenAI-compatible service. Requests go directly from Obsidian to the provider.</p></details><details><summary>What is sent over the network?</summary><p>The text of the current note (about 12,000 characters at most), your request and the selected fragment, only after you press a button or run a command. The recipient is your provider or the Kora server, depending on the mode.</p></details><details><summary>What about privacy?</summary><p>The plugin has no telemetry, ads or tracking. This site has no analytics or cookies either. In Kora mode an installation ID and a device hash are also sent, only for the one free start.</p></details><details><summary>Where is my key stored?</summary><p>In the plugin's <code>data.json</code> inside the vault's config folder, in plain text. The key goes only to the Base URL you set. Do not sync that folder to public places.</p></details><details><summary>Does it edit my notes by itself?</summary><p>The box shows results, and only what you accept goes into the note: a plan, a step, questions, feedback. It is inserted as plain Markdown.</p></details><details><summary>How much does it cost?</summary><p>With your own key the plugin is free and you pay your provider. In Kora mode 5000 tokens are free, then paid. Package prices are preliminary.</p></details><details><summary>Can I use a Kora account right now?</summary><p>Not yet: the Kora server and payments are not launched for public use. Use your own API key.</p></details><details><summary>Which languages?</summary><p>The interface is in Russian and English. The repository documentation is written in Russian.</p></details></div></div></section>
 </main>
 <footer><div class="wrap foot"><div><p class="brand"><span class="logo" aria-hidden="true">K</span>Kora Learning</p><p class="fine">Kora Learning for Obsidian is part of the Kora project. MIT license.</p><p class="fine">Not an official Obsidian product. Obsidian is a trademark of Dynalist Inc.</p></div>
-<ul><li><a href="https://github.com/ivanrevich/kora-obsidian-plugin">GitHub</a></li><li><a href="https://github.com/ivanrevich/kora-obsidian-plugin/releases">Releases</a></li><li><a href="https://github.com/ivanrevich/kora-obsidian-plugin/issues">Report an issue</a></li><li><a href="https://github.com/ivanrevich/kora-obsidian-plugin/tree/main/docs">Documentation</a></li><li><a href="https://github.com/ivanrevich">Author</a></li><li><a href="/en/privacy/">Privacy Policy</a></li><li><a href="/en/terms/">Offer</a></li><li><a class="lang" href="/" hreflang="ru" lang="ru" aria-label="Русская версия">RU</a></li></ul></div></footer>
+<ul><li><a href="https://community.obsidian.md/plugins/kora-learning" target="_blank" rel="noopener">Obsidian catalog</a></li><li><a href="https://github.com/ivanrevich/kora-obsidian-plugin">GitHub</a></li><li><a href="https://github.com/ivanrevich/kora-obsidian-plugin/releases">Releases</a></li><li><a href="https://github.com/ivanrevich/kora-obsidian-plugin/issues">Report an issue</a></li><li><a href="https://github.com/ivanrevich/kora-obsidian-plugin/tree/main/docs">Documentation</a></li><li><a href="https://github.com/ivanrevich">Author</a></li><li><a href="/en/privacy/">Privacy Policy</a></li><li><a href="/en/terms/">Offer</a></li><li><a class="lang" href="/" hreflang="ru" lang="ru" aria-label="Русская версия">RU</a></li></ul></div></footer>
 <dialog id="lb"><button type="button" class="x" aria-label="Close">×</button><img alt=""><p></p></dialog>
-<script src="../lightbox.js?v=20261215b" defer></script>
+<script src="../lightbox.js?v=20261216a" defer></script>
 </body>
 </html>

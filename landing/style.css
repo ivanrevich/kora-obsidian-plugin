@@ -113,3 +113,15 @@ button.tab,button.copy{-webkit-appearance:none;appearance:none}
 .copy{padding:4px 10px;white-space:nowrap}
 .soonline,.after{margin-top:24px}
 @media (max-width:640px){.inst3 .card{padding:22px 20px}}
+
+/* Catalog option: four install cards in a 2x2 grid */
+.inst4{grid-template-columns:repeat(2,1fr);gap:20px}
+.btnrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.inst3 .btnrow .btn{margin:2px 0}
+.hero-tags{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:0 0 28px}
+.hero-tags .tag{margin:0}
+.taglink{text-decoration:none;color:var(--fg);border-color:var(--fg)}
+.taglink:hover{background:var(--alt)}
+.soonline a{color:var(--fg)}
+@media (max-width:760px){.inst4{grid-template-columns:1fr}}
+@media (max-width:640px){.inst3 .btnrow .btn{width:100%;text-align:center}}
