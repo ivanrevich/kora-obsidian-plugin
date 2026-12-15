@@ -66,3 +66,34 @@ test("plugin <-> backend: sign up, generate questions through the proxy, balance
 		await s.close();
 	}
 });
+
+test("plugin <-> backend: packages, checkout (card) and the 'not configured' error", async () => {
+	const device = { installationId: "plugin-install-pay", deviceHash: "" };
+	// no payment keys: clear error the plugin turns into a notice
+	const s0 = await startServer();
+	try {
+		const api = new KoraBackend(fetchHttp, s0.base, device);
+		const reg = await api.register("pay0@example.com", "password123");
+		const v = await api.verify("pay0@example.com", reg.devCode!);
+		const pk = await api.packages();
+		assert.equal(pk.packages.length, 3);
+		assert.deepEqual(pk.methods, { card: false, stars: false });
+		await assert.rejects(api.checkout(v.token, "starter", "card"), (e: unknown) => e instanceof HttpError && e.status === 503);
+		await assert.rejects(api.telegramLink(v.token), (e: unknown) => e instanceof HttpError && e.status === 503);
+	} finally {
+		await s0.close();
+	}
+	// with keys: a signed Prodamus URL comes back
+	const s1 = await startServer({ prodamus: { payformUrl: "https://kora.payform.ru", secretKey: "k", sys: "", demoMode: true } });
+	try {
+		const api = new KoraBackend(fetchHttp, s1.base, device);
+		const reg = await api.register("pay1@example.com", "password123");
+		const v = await api.verify("pay1@example.com", reg.devCode!);
+		const co = await api.checkout(v.token, "student", "card");
+		assert.equal(new URL(co.url).origin, "https://kora.payform.ru");
+		assert.equal(new URL(co.url).searchParams.get("do"), "pay");
+		assert.equal(co.currency, "RUB");
+	} finally {
+		await s1.close();
+	}
+});

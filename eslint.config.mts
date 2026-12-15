@@ -6,6 +6,7 @@ export default defineConfig(
 	globalIgnores([
 		'node_modules',
 		'backend',
+		'landing',
 		'test',
 		'_template',
 		'e2e-tmp',

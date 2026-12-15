@@ -2,6 +2,7 @@ import { MarkdownView, Notice, Plugin, requestUrl, type TAbstractFile } from "ob
 import type { EditorView } from "@codemirror/view";
 import { boxExtension, setBoxOpen, type BoxHost } from "./ui/editorExtension";
 import { KoraBox } from "./ui/box";
+import { BuyModal } from "./ui/buyModal";
 import { AuthModal } from "./ui/authModal";
 import { KoraSettingTab } from "./ui/settingsTab";
 import { defaultData, DEFAULT_SETTINGS, type KoraData, type KoraSettings } from "./settings";
@@ -220,7 +221,13 @@ export default class KoraPlugin extends Plugin {
 	}
 
 	openBuy(): void {
-		window.open(this.backend().webUrl("#buy"));
+		if (!this.data.session) {
+			this.openAuth(() => {
+				if (this.data.session) new BuyModal(this.app, this).open();
+			});
+			return;
+		}
+		new BuyModal(this.app, this).open();
 	}
 
 	openSettings(): void {

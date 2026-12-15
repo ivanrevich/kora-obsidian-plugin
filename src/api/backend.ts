@@ -14,6 +14,39 @@ export interface Account {
 	usage: { model: string; input_tokens: number; output_tokens: number; charged: number; estimated: boolean; created_at: string }[];
 }
 
+export interface TokenPackage {
+	id: string;
+	tokens: number;
+	priceUsd: number;
+	priceRub: number;
+	priceStars: number;
+	/** all prices are preliminary until the payment provider is live */
+	preliminary?: boolean;
+}
+
+export type PayMethod = "card" | "stars";
+
+export interface Checkout {
+	ok: boolean;
+	method: PayMethod;
+	orderId: string;
+	/** Prodamus payment page (card) or a t.me invoice link (Stars) */
+	url: string;
+	amount: number;
+	currency: string;
+}
+
+export interface TelegramLink {
+	code: string;
+	/** https://t.me/<bot>?start=<code> */
+	deepLink: string | null;
+	expiresInSeconds: number;
+}
+
+/** Public legal pages (also linked from the README and the Obsidian catalog entry). */
+export const PRIVACY_URL = "https://koramind.space/privacy/";
+export const TERMS_URL = "https://koramind.space/terms/";
+
 const trim = (s: string) => s.replace(/\/+$/, "");
 
 /** Client for the Kora backend (see backend/README and docs/backend.md). */
@@ -45,6 +78,17 @@ export class KoraBackend {
 	}
 	account(token: string) {
 		return getJson(this.http, `${trim(this.baseUrl)}/account`, { Authorization: `Bearer ${token}`, "X-Kora-Device": this.device.installationId }) as Promise<Account>;
+	}
+	packages() {
+		return getJson(this.http, `${trim(this.baseUrl)}/billing/packages`) as Promise<{ packages: TokenPackage[]; methods: { card: boolean; stars: boolean } }>;
+	}
+	/** Create a payment (card: Prodamus page, stars: Telegram invoice link). Throws HttpError 503 "payments_not_configured" until the server has keys. */
+	checkout(token: string, packageId: string, method: PayMethod) {
+		return postJson(this.http, `${trim(this.baseUrl)}/billing/checkout`, { packageId, method }, { Authorization: `Bearer ${token}` }) as Promise<Checkout>;
+	}
+	/** One-time code to connect the Telegram bot (/buy, /balance) to this account. */
+	telegramLink(token: string) {
+		return postJson(this.http, `${trim(this.baseUrl)}/billing/telegram/link`, {}, { Authorization: `Bearer ${token}` }) as Promise<TelegramLink>;
 	}
 	webUrl(path = "") {
 		return `${trim(this.baseUrl)}/${path}`;

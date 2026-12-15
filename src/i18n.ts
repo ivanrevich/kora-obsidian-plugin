@@ -65,6 +65,18 @@ const en = {
 	resend: "Send again",
 	welcome: "Signed in as {email}. Balance: {n} tokens.",
 	accountDisclosure: "An account is needed only for Kora paid access. The first 5000 tokens are free (one free start per device). Your email, a random installation ID and a hash of device traits are sent to the Kora server.",
+	// payments
+	buyTitle: "Buy tokens",
+	buyIntro: "Prices are preliminary. Tokens never expire. Unused tokens can be refunded, see the terms.",
+	payCard: "Card",
+	payStars: "Telegram Stars",
+	linkTelegram: "Connect Telegram bot",
+	linkTelegramHint: "Optional: link the bot to buy with /buy and check /balance inside Telegram.",
+	payOpened: "Payment page opened in your browser. Tokens arrive within a minute after payment; press Refresh in settings.",
+	payNotConfigured: "Payments are not enabled on this server yet.",
+	privacy: "Privacy policy",
+	terms: "Terms of service",
+	loading: "Loading…",
 	// commands
 	cmdToggle: "Toggle Kora box under the note",
 	cmdQuestions: "Generate questions from the current note",
@@ -192,6 +204,18 @@ const ru: Dict = {
 	noGood: "Пока нечего сохранить (нужна оценка 7+).",
 	newFragment: "Другой фрагмент",
 	cmdQgen: "Свой вопрос к заметке или выделенному",
+	// payments
+	buyTitle: "Купить токены",
+	buyIntro: "Цены предварительные. Токены не сгорают. Неиспользованные токены можно вернуть, см. оферту.",
+	payCard: "Картой",
+	payStars: "Telegram Stars",
+	linkTelegram: "Подключить Telegram-бота",
+	linkTelegramHint: "По желанию: привяжите бота, чтобы покупать командой /buy и смотреть /balance в Telegram.",
+	payOpened: "Страница оплаты открыта в браузере. Токены придут в течение минуты после оплаты; нажмите «Обновить» в настройках.",
+	payNotConfigured: "Оплата на этом сервере пока не включена.",
+	privacy: "Политика конфиденциальности",
+	terms: "Оферта",
+	loading: "Загрузка…",
 };
 
 let current: Dict = en;
