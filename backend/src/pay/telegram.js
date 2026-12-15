@@ -38,7 +38,14 @@ export function createTelegram(config, fetchFn = globalThis.fetch) {
     configured,
     call,
     async botUsername() {
-      if (!username) username = (await call("getMe")).username ?? "";
+      if (!username) {
+        // Outbound calls may fail (server in Russia); fall back to an empty username instead of breaking the request.
+        try {
+          username = (await call("getMe")).username ?? "";
+        } catch {
+          return "";
+        }
+      }
       return username;
     },
     verifySecret(headerValue) {
@@ -58,25 +65,32 @@ const invoiceFields = (pkg, orderNum) => ({
   prices: [{ label: `${pkg.tokens.toLocaleString("en-US")} tokens`, amount: pkg.priceStars }],
 });
 
-/** Invoice link for the plugin / web page: opens in Telegram and pays the order of the signed-in user. */
-export async function createStarsCheckout({ db, tg, user, pkg }) {
+/**
+ * Stars checkout for the plugin / web page without calling the Bot API (the server cannot reach Telegram from Russia):
+ * returns a deep link that opens the bot with /start buy_<pkg>. The bot then sends the invoice (see handleUpdate).
+ * No order is created here; the order is created when the bot issues the invoice.
+ */
+export function starsCheckoutLink({ tg, pkg, botUsername }) {
   if (!tg.configured) throw notConfigured("Telegram Stars");
-  const orderNum = createOrder(db, { user, pkg, provider: "telegram-stars", amount: pkg.priceStars, currency: "XTR" });
-  const url = await tg.call("createInvoiceLink", invoiceFields(pkg, orderNum));
-  return { orderNum, url };
+  if (!botUsername) throw notConfigured("Telegram Stars");
+  return { url: "https://t.me/" + botUsername + "?start=buy_" + encodeURIComponent(pkg.id) };
 }
 
 /** One-time code binding a Telegram account to this Kora account. */
 export async function createLinkCode({ db, tg, user }) {
   if (!tg.configured) throw notConfigured("Telegram Stars");
-  const code = randomBytes(12).toString("base64url");
+  // "L" prefix: a link code can never be "buy" or start with "buy_".
+  const code = "L" + randomBytes(12).toString("base64url");
   db.prepare("DELETE FROM telegram_links WHERE user_id = ? OR expires_at < ?").run(user.id, Date.now());
   db.prepare("INSERT INTO telegram_links (code_hash, user_id, expires_at) VALUES (?, ?, ?)").run(sha(code), user.id, Date.now() + LINK_TTL_MS);
-  const bot = await tg.botUsername();
+  // Use the configured username; only ask Telegram (getMe) when it is not configured.
+  const bot = (await tg.botUsername()) || "";
   return { code, deepLink: bot ? `https://t.me/${bot}?start=${code}` : null, bot, expiresInSeconds: LINK_TTL_MS / 1000 };
 }
 
 export const telegramLinked = (db, userId) => !!db.prepare("SELECT 1 FROM telegram_accounts WHERE user_id = ?").get(userId);
+
+const LINK_FIRST = "Link your Kora account first: open the plugin settings or the Kora web page, press \"Link Telegram\" and follow the link. Then send /buy.";
 
 const HELP = "Kora Learning bot. Open the plugin settings or the Kora web page, press \"Link Telegram\" and follow the link to connect your account. Then use /buy to pay with Telegram Stars and /balance to see your tokens.";
 
@@ -89,6 +103,10 @@ const HELP = "Kora Learning bot. Open the plugin settings or the Kora web page, 
  */
 export async function handleUpdate({ update, db, tg, log = console }) {
   const send = (chatId, text, extra = {}) => ({ method: "sendMessage", chat_id: chatId, text, ...extra });
+  const buyButtons = (chatId) =>
+    send(chatId, "Choose a token package (preliminary prices):", {
+      reply_markup: { inline_keyboard: PACKAGES.map((p) => [{ text: p.tokens.toLocaleString("en-US") + " tokens: " + p.priceStars + " \u2B50", callback_data: "buy:" + p.id }]) },
+    });
   const accountOf = (tgUserId) => {
     const row = db.prepare("SELECT u.* FROM telegram_accounts t JOIN users u ON u.id = t.user_id WHERE t.tg_user_id = ?").get(String(tgUserId));
     return row ?? null;
@@ -142,6 +160,20 @@ export async function handleUpdate({ update, db, tg, log = console }) {
     const chatId = msg.chat?.id ?? msg.from.id;
     const [cmd, arg] = msg.text.trim().split(/\s+/, 2);
     const command = cmd.split("@")[0].toLowerCase();
+    if (command === "/start" && arg && (arg === "buy" || arg.startsWith("buy_"))) {
+      // Deep link from the plugin / web checkout: https://t.me/<bot>?start=buy or ?start=buy_<pkg>
+      const user = accountOf(msg.from.id);
+      if (!user) {
+        return { handled: "buy", ok: false, reply: send(chatId, LINK_FIRST) };
+      }
+      const wanted = arg === "buy" ? null : arg.slice(4);
+      const pkg = wanted ? packageById(wanted) : null;
+      if (pkg) {
+        const orderNum = createOrder(db, { user, pkg, provider: "telegram-stars", amount: pkg.priceStars, currency: "XTR" });
+        return { handled: "buy", ok: true, orderNum, reply: { method: "sendInvoice", chat_id: chatId, ...invoiceFields(pkg, orderNum) } };
+      }
+      return { handled: "buy", ok: true, reply: buyButtons(chatId) };
+    }
     if (command === "/start" && arg) {
       const row = db.prepare("SELECT * FROM telegram_links WHERE code_hash = ? AND expires_at > ?").get(sha(arg), Date.now());
       if (!row) {
@@ -172,9 +204,7 @@ export async function handleUpdate({ update, db, tg, log = console }) {
       return {
         handled: "buy",
         ok: true,
-        reply: send(chatId, "Choose a token package (preliminary prices):", {
-          reply_markup: { inline_keyboard: PACKAGES.map((p) => [{ text: p.tokens.toLocaleString("en-US") + " tokens: " + p.priceStars + " \u2B50", callback_data: "buy:" + p.id }]) },
-        }),
+        reply: buyButtons(chatId),
       };
     }
   }

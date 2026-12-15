@@ -29,8 +29,9 @@ export type PayMethod = "card" | "stars";
 export interface Checkout {
 	ok: boolean;
 	method: PayMethod;
-	orderId: string;
-	/** Prodamus payment page (card) or a t.me invoice link (Stars) */
+	/** Card only: the order number. Stars checkout returns a bot deep link and creates the order later, in the bot. */
+	orderId?: string;
+	/** Prodamus payment page (card) or a t.me deep link to the bot (Stars) */
 	url: string;
 	amount: number;
 	currency: string;

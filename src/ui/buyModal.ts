@@ -52,7 +52,7 @@ export class BuyModal extends Modal {
 		try {
 			const co = await this.plugin.backend().checkout(s.token, pkg.id, method);
 			window.open(co.url);
-			new Notice(t("payOpened"), 10000);
+			new Notice(t(method === "stars" ? "payOpenedStars" : "payOpened"), 10000);
 			this.close();
 		} catch (e) {
 			this.fail(e);

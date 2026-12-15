@@ -8,7 +8,7 @@ import { createEmailSender } from "./email.js";
 import { createProvider } from "./providers.js";
 import { PACKAGES, PaymentError, closeOrder, createOrder, creditOrder, notConfigured, packageById } from "./payments.js";
 import { createProdamus } from "./pay/prodamus.js";
-import { createLinkCode, createStarsCheckout, createTelegram, handleUpdate, telegramLinked } from "./pay/telegram.js";
+import { createLinkCode, starsCheckoutLink, createTelegram, handleUpdate, telegramLinked } from "./pay/telegram.js";
 
 const CODE_TTL_MS = 15 * 60 * 1000;
 const CODE_MAX_ATTEMPTS = 5;
@@ -295,8 +295,9 @@ export function createApp({ config, db, provider, emailSender, log = console, te
       const pkg = packageById(req.body?.packageId);
       if (!pkg) throw new ApiError(400, "Unknown packageId. See GET /billing/packages", { packages: PACKAGES });
       if (method === "stars") {
-        const { orderNum, url } = await createStarsCheckout({ db, tg, user: req.user, pkg });
-        return res.json({ ok: true, method, orderId: orderNum, url, amount: pkg.priceStars, currency: "XTR", preliminary: true });
+        // Deep link to the bot (/start buy_<pkg>); no Bot API call from the server.
+        const { url } = starsCheckoutLink({ tg, pkg, botUsername: config.telegram?.botUsername });
+        return res.json({ ok: true, method, url, packageId: pkg.id, amount: pkg.priceStars, currency: "XTR", preliminary: true, via: "bot" });
       }
       if (!prodamus.configured) throw notConfigured("Card");
       const orderNum = createOrder(db, { user: req.user, pkg, provider: "prodamus", amount: pkg.priceRub, currency: "RUB" });

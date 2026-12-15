@@ -35,14 +35,16 @@
 ```
 плагин / веб-кабинет ──POST /billing/checkout {packageId, method: "card"|"stars"}──► backend
   card  → создаётся заказ (orders, pending) → подписанная ссылка https://<имя>.payform.ru/?do=pay&...&signature=...
-  stars → заказ + Bot API createInvoiceLink (payload = номер заказа) → https://t.me/$...
+  stars → без вызова Bot API: ссылка https://t.me/kora_edu_bot?start=buy_<packageId>; бот в ответ на /start buy_<pkg>
+          (если Telegram привязан) присылает счёт sendInvoice ответом на вебхук, иначе просит сначала привязать аккаунт.
+          /start buy показывает кнопки пакетов. Ответы бота возвращаются в теле ответа вебхука (TELEGRAM_REPLY_MODE=webhook).
 Prodamus ──POST /billing/webhook/prodamus (заголовок Sign)──► проверка HMAC → creditOrder()
 Telegram ──POST /telegram/webhook (X-Telegram-Bot-Api-Secret-Token)──► pre_checkout_query / successful_payment → creditOrder()
 ```
 
 - **Идемпотентность.** `creditOrder()` в одной транзакции переводит заказ `pending → paid` и пишет одну запись в `ledger` (`purchase:<provider>:<номер заказа>`). Повторный вебхук ничего не делает; кроме того, уникальный индекс `ledger_purchase_once` не даст записать покупку дважды даже при гонке.
 - **Без ключей** `/billing/checkout`, `/billing/telegram/link`, `/telegram/webhook` и вебхук Prodamus отвечают `503` с `error.code = "payments_not_configured"`. `GET /billing/packages` и `GET /account` показывают, какие способы включены (`methods.card`, `methods.stars`).
-- **Привязка Telegram.** Авторизованный пользователь вызывает `POST /billing/telegram/link` и получает одноразовый код (15 минут, хранится хэш) и ссылку `https://t.me/kora_edu_bot?start=<код>`. Бот при `/start <код>` связывает Telegram-аккаунт с аккаунтом Kora. После этого работают `/buy` (кнопки пакетов → счёт в звёздах) и `/balance`. Ссылка на счёт из плагина (`createInvoiceLink`) привязки не требует: заказ уже принадлежит аккаунту, который его создал.
+- **Привязка Telegram.** Авторизованный пользователь вызывает `POST /billing/telegram/link` и получает одноразовый код (15 минут, хранится хэш) и ссылку `https://t.me/kora_edu_bot?start=<код>`. Бот при `/start <код>` связывает Telegram-аккаунт с аккаунтом Kora. После этого работают `/buy` (кнопки пакетов → счёт в звёздах) и `/balance`. Покупка звёздами из плагина или веб-кабинета теперь тоже идёт через бота, поэтому **требует привязки Telegram**: счёт выставляется привязанному аккаунту Kora того Telegram-пользователя, который открыл бота.
 - **Проверки Telegram.** `pre_checkout_query`: заказ существует, ещё не оплачен, валюта XTR, сумма совпадает. `successful_payment` с несовпавшей суммой или неизвестным заказом не начисляется, а попадает в лог для ручного разбора.
 - **Подпись Prodamus.** Алгоритм из документации: все значения в строки, ключи отсортированы на всех уровнях, JSON, `/` экранируется, HMAC-SHA256 секретным ключом страницы (`src/pay/prodamus.js`). Тесты используют эталонную строку, посчитанную вручную по описанию. **Перед боевым запуском обязательно проведите демо-платёж**: алгоритм сверен с документацией, но не с живым вебхуком.
 - Номер заказа передаётся как `order_id` (и дублируется в `customer_extra`); в вебхуке читается `order_num`, при пустом значении — `customer_extra`. Названия товаров только латиницей, чтобы подпись не зависела от правил экранирования Unicode.

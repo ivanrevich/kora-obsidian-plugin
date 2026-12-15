@@ -55,25 +55,66 @@ test("webhook requires the secret token header", async () => {
   }
 });
 
-test("stars checkout creates an XTR invoice link bound to the order and account", async () => {
+async function linkTg(s, token, from) {
+  const link = await s.call("POST", "/billing/telegram/link", {}, token);
+  assert.equal(link.status, 200);
+  const r = await update(s, { message: { message_id: 1, from, chat: { id: from.id }, text: "/start " + link.body.code } });
+  assert.match(r.body.text, /Linked to/);
+}
+
+test("stars checkout returns a bot deep link and never calls the Bot API", async () => {
   const tg = fakeTelegram();
   const s = await startServer({ telegram }, { telegramFetch: tg.fn });
   try {
     const { token } = await signUp(s.call, "a@test.io", "dev-a");
     const co = await s.call("POST", "/billing/checkout", { packageId: "student", method: "stars" }, token);
     assert.equal(co.status, 200);
-    assert.equal(co.body.url, "https://t.me/$fake-invoice-link");
+    assert.equal(co.body.url, "https://t.me/kora_test_bot?start=buy_student");
     assert.equal(co.body.currency, "XTR");
-    const inv = tg.last("createInvoiceLink");
-    assert.equal(inv.params.currency, "XTR");
-    assert.equal(inv.params.provider_token, "");
-    assert.equal(inv.params.payload, co.body.orderId);
-    assert.deepEqual(inv.params.prices.map((p) => p.amount), [550]);
-    assert.ok(inv.url.includes("/bot123:TEST/"));
-    const order = s.db.prepare("SELECT * FROM orders WHERE order_num = ?").get(co.body.orderId);
-    assert.equal(order.status, "pending");
+    assert.equal(co.body.amount, 550);
+    assert.equal(s.db.prepare("SELECT COUNT(*) AS n FROM orders").get().n, 0, "order is created later by the bot");
+    assert.equal(tg.calls.length, 0);
+    const link = await s.call("POST", "/billing/telegram/link", {}, token);
+    assert.equal(link.body.deepLink, "https://t.me/kora_test_bot?start=" + link.body.code);
+    assert.ok(!/^buy(_|$)/.test(link.body.code), "link codes never collide with buy");
+    assert.equal(tg.calls.length, 0, "link uses the configured username, no getMe");
+  } finally {
+    await s.close();
+  }
+});
+
+test("/start buy and /start buy_<pkg> from the checkout deep link", async () => {
+  const tg = fakeTelegram();
+  const s = await startServer({ telegram }, { telegramFetch: tg.fn });
+  try {
+    const { token } = await signUp(s.call, "a@test.io", "dev-a");
+    const from = { id: 3131 };
+    const msg = (text) => ({ message: { message_id: 1, from, chat: { id: 3131 }, text } });
+    // unlinked: asked to link first, nothing created
+    for (const t of ["/start buy", "/start buy_student"]) {
+      const r = await update(s, msg(t));
+      assert.equal(r.body.method, "sendMessage");
+      assert.match(r.body.text, /Link your Kora account first/);
+    }
+    assert.equal(s.db.prepare("SELECT COUNT(*) AS n FROM orders").get().n, 0);
+
+    await linkTg(s, token, from);
+    const menu = await update(s, msg("/start buy"));
+    assert.equal(menu.body.method, "sendMessage");
+    assert.equal(menu.body.reply_markup.inline_keyboard.length, 3);
+    const inv = await update(s, msg("/start buy_student"));
+    assert.equal(inv.body.method, "sendInvoice");
+    assert.equal(inv.body.chat_id, 3131);
+    assert.equal(inv.body.currency, "XTR");
+    assert.deepEqual(inv.body.prices.map((p) => p.amount), [550]);
+    const order = s.db.prepare("SELECT * FROM orders WHERE order_num = ?").get(inv.body.payload);
     assert.equal(order.user_id, userId(s, "a@test.io"));
-    assert.equal(order.amount, 550);
+    assert.equal(order.status, "pending");
+    // unknown package: show the menu
+    assert.equal((await update(s, msg("/start buy_nope"))).body.reply_markup.inline_keyboard.length, 3);
+    // bot-name suffix
+    assert.equal((await update(s, msg("/start@kora_test_bot buy_starter"))).body.method, "sendInvoice");
+    assert.equal(tg.calls.length, 0);
   } finally {
     await s.close();
   }
@@ -85,8 +126,9 @@ test("pre_checkout is validated and successful_payment credits exactly once", as
   try {
     const { token } = await signUp(s.call, "a@test.io", "dev-a");
     const uid = userId(s, "a@test.io");
-    const co = await s.call("POST", "/billing/checkout", { packageId: "starter", method: "stars" }, token);
     const from = { id: 777, first_name: "T" };
+    await linkTg(s, token, from);
+    const co = { body: { orderId: (await update(s, { message: { message_id: 1, from, chat: { id: 777 }, text: "/start buy_starter" } })).body.payload } };
 
     const pc = (id, amount, payload) => update(s, { pre_checkout_query: { id, from, currency: "XTR", total_amount: amount, invoice_payload: payload } });
     const a1 = await pc("q1", 150, co.body.orderId);
@@ -111,7 +153,7 @@ test("pre_checkout is validated and successful_payment credits exactly once", as
     assert.equal(s.db.prepare("SELECT external_id FROM orders WHERE order_num = ?").get(co.body.orderId).external_id, "chg_1");
 
     // wrong amount / currency / unknown payload are never credited
-    const co2 = await s.call("POST", "/billing/checkout", { packageId: "pro", method: "stars" }, token);
+    const co2 = { body: { orderId: (await update(s, { message: { message_id: 1, from, chat: { id: 777 }, text: "/start buy_pro" } })).body.payload } };
     const bad = (sp) => ({ message: { message_id: 2, from, chat: { id: 777 }, successful_payment: { telegram_payment_charge_id: "chg_x", ...sp } } });
     const m1 = await update(s, bad({ currency: "XTR", total_amount: 5, invoice_payload: co2.body.orderId }));
     assert.equal(m1.body.method, "sendMessage");
@@ -119,7 +161,7 @@ test("pre_checkout is validated and successful_payment credits exactly once", as
     assert.equal((await update(s, bad({ currency: "USD", total_amount: 2000, invoice_payload: co2.body.orderId }))).body.method, "sendMessage");
     assert.equal((await update(s, bad({ currency: "XTR", total_amount: 2000, invoice_payload: "ko_nope" }))).body.method, "sendMessage");
     assert.equal(balanceOf(s.db, uid), 205_000);
-    assert.deepEqual([...new Set(tg.calls.map((c) => c.method))], ["createInvoiceLink"], "webhook mode never calls the Bot API for updates");
+    assert.equal(tg.calls.length, 0, "webhook mode never calls the Bot API");
   } finally {
     await s.close();
   }
