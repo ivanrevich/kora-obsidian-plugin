@@ -1,4 +1,4 @@
-import { MarkdownView, Notice, Platform, Plugin, requestUrl, type TAbstractFile, Menu } from "obsidian";
+import { MarkdownView, Notice, Platform, Plugin, requestUrl, TAbstractFile, Menu } from "obsidian";
 import type { EditorView } from "@codemirror/view";
 import { boxExtension, setBoxOpen, type BoxHost } from "./ui/editorExtension";
 import { KoraBox } from "./ui/box";
@@ -154,6 +154,7 @@ export default class KoraPlugin extends Plugin {
 				}
 			}),
 		);
+	}
 
 	onunload(): void {
 		/* editor extensions, commands and events are cleaned up by Obsidian */
