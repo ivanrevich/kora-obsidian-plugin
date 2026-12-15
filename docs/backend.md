@@ -18,7 +18,7 @@
 | GET | `/billing/packages` | пакеты (цены предварительные) и включённые способы оплаты |
 | POST | `/billing/checkout` | `{packageId, method: "card"\|"stars"}` → `{url, orderId}`; без ключей — 503 `payments_not_configured` |
 | POST | `/billing/webhook/prodamus` | вебхук Prodamus (подпись в заголовке `Sign`), идемпотентное зачисление |
-| POST | `/billing/telegram/link` | одноразовый код и ссылка `t.me/<бот>?start=<код>` для привязки Telegram |
+| POST | `/billing/telegram/link` | одноразовый код и ссылка `t.me/kora_edu_bot?start=<код>` для привязки Telegram |
 | POST | `/telegram/webhook` | вебхук бота (секрет в `X-Telegram-Bot-Api-Secret-Token`): `/start`, `/buy`, `/balance`, pre-checkout, successful_payment |
 | POST | `/admin/credit` | ручное пополнение, только с заголовком `X-Admin-Token` = `ADMIN_TOKEN` |
 | GET | `/` | веб-кабинет (`public/index.html`) |
