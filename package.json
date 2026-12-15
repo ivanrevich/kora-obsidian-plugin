@@ -1,6 +1,6 @@
 {
 	"name": "kora-obsidian-plugin",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"description": "Kora Learning: step-by-step AI theory, quizzes and spaced repetition right under your note in Obsidian.",
 	"main": "main.js",
 	"type": "module",
