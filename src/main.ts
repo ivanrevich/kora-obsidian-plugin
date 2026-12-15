@@ -13,6 +13,7 @@ import { describeError, HttpError, withFallback, type HttpFn } from "./llm/http"
 import { formatTokens, type ChatMessage } from "./core/tokens";
 import { dueCards } from "./core/srs";
 import { setLanguage, t } from "./i18n";
+import { KORA_ICON_ID, registerKoraIcon } from "./ui/logo";
 
 /** Obsidian's requestUrl bypasses CORS, so any provider endpoint works. */
 const requestUrlHttp: HttpFn = async (req) => {
@@ -75,7 +76,8 @@ export default class KoraPlugin extends Plugin {
 		this.boxState = ext.field;
 		this.registerEditorExtension(ext.extension);
 
-		this.addRibbonIcon("graduation-cap", t("cmdToggle"), () => this.toggleBox());
+		registerKoraIcon();
+		this.addRibbonIcon(KORA_ICON_ID, t("cmdToggle"), () => this.toggleBox());
 		this.addCommand({ id: "toggle-box", name: t("cmdToggle"), editorCallback: () => this.toggleBox() });
 		this.addCommand({
 			id: "generate-questions",

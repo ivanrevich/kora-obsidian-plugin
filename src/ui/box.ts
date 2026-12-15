@@ -4,6 +4,7 @@ import { EditorView as CMEditorView } from "@codemirror/view";
 import type KoraPlugin from "../main";
 import { t } from "../i18n";
 import { setBoxOpen } from "./editorExtension";
+import { createKoraLogo } from "./logo";
 import { appendSeparator, noteContext, noteTitleFromPath } from "../core/note";
 import { normalizeStepMarkdown, parsePlan, planToMarkdown } from "../core/plan";
 import { checkLocal, parseGrade, parseQuestions, questionsToMarkdown, correctAnswerText, type CheckResult, type Question, type Response } from "../core/questions";
@@ -31,6 +32,7 @@ export class KoraBox {
 	private draft = "";
 	private md = new Component();
 	private inputEl?: HTMLTextAreaElement;
+	private planeArriving = false;
 
 	constructor(
 		private plugin: KoraPlugin,
@@ -106,6 +108,16 @@ export class KoraBox {
 		const q = this.draft.trim();
 		if (!q) return this.toast(t("needTopic"));
 		await this.aiResult(() => askMessages(q, noteContext(this.noteText()), this.plugin.cfg.language), () => (this.draft = ""));
+	}
+
+	/** Fly the paper plane away (unless reduced motion / empty draft), then run the request. */
+	private sendAsk(btn: HTMLElement): void {
+		if (!this.draft.trim() || this.busy) return void this.runAsk();
+		const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		this.planeArriving = !still;
+		if (still) return void this.runAsk();
+		btn.addClass("is-sent");
+		window.setTimeout(() => void this.runAsk(), 260);
 	}
 
 	private async runSummary(): Promise<void> {
@@ -364,6 +376,7 @@ export class KoraBox {
 
 	private renderHeader(root: HTMLElement): void {
 		const h = root.createDiv({ cls: "kora-box-header" });
+		createKoraLogo(h, { size: 24, thinking: this.busy });
 		h.createSpan({ cls: "kora-box-title", text: t("boxTitle") });
 		const meta = h.createSpan({ cls: "kora-box-meta" });
 		const parts = [this.plugin.statusText()];
@@ -389,17 +402,29 @@ export class KoraBox {
 	}
 
 	private renderHome(body: HTMLElement): void {
-		const ta = body.createEl("textarea", { cls: "kora-input", attr: { rows: "2", placeholder: t("placeholder") } });
+		const inputRow = body.createDiv({ cls: "kora-input-row" });
+		const ta = inputRow.createEl("textarea", { cls: "kora-input", attr: { rows: "2", placeholder: t("placeholder") } });
 		ta.value = this.draft;
 		ta.oninput = () => (this.draft = ta.value);
 		ta.onkeydown = (e) => {
 			if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
 				e.preventDefault();
-				void this.runAsk();
+				this.sendAsk(send);
 			}
 			if (e.key === "Escape") this.close();
 		};
 		this.inputEl = ta;
+		// "Ask" is a paper plane (lucide "send"): click flies it off, then the request starts
+		const send = inputRow.createEl("button", { cls: "kora-send", attr: { "aria-label": t("ask"), title: t("ask"), type: "button" } });
+		setIcon(send, "send");
+		if (this.planeArriving) {
+			this.planeArriving = false;
+			send.addClass("is-arriving");
+		}
+		send.onclick = (e) => {
+			e.preventDefault();
+			this.sendAsk(send);
+		};
 		const row = body.createDiv({ cls: "kora-actions" });
 		const plan = this.plugin.data.plans[this.path];
 		if (plan && plan.done < plan.steps.length) {
@@ -414,7 +439,6 @@ export class KoraBox {
 		this.btn(row, t("summary"), () => void this.runSummary());
 		const due = dueCards(this.plugin.data.cards, Date.now()).length;
 		this.btn(row, due ? `${t("review")} (${due})` : t("review"), () => this.openReview());
-		this.btn(row, t("ask"), () => void this.runAsk());
 	}
 
 	private renderMarkdown(el: HTMLElement, md: string): void {

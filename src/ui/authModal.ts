@@ -2,6 +2,7 @@ import { Modal, Notice, Setting, type App } from "obsidian";
 import type KoraPlugin from "../main";
 import { t } from "../i18n";
 import { authErrorKey } from "../api/errors";
+import { createKoraLogo } from "./logo";
 import { describeError } from "../llm/http";
 
 /** Sign in / create account (email + 6-digit code + password). */
@@ -35,6 +36,7 @@ export class AuthModal extends Modal {
 		const el = this.contentEl;
 		el.empty();
 		el.addClass("kora-auth");
+		createKoraLogo(el, { size: 72, cls: "is-hero kora-auth-hero" });
 		el.createEl("p", { cls: "kora-muted", text: t("accountDisclosure") });
 		if (this.info) el.createEl("p", { cls: "kora-info", text: this.info });
 		if (this.error) {

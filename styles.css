@@ -231,3 +231,164 @@
 .kora-info {
 	font-size: var(--font-ui-small);
 }
+
+
+/* ---------- Kora logo (brain) ---------- */
+
+.kora-logo-wrap {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: var(--kora-logo-size, 20px);
+	height: var(--kora-logo-size, 20px);
+}
+
+.kora-logo-wrap.is-hero {
+	display: flex;
+	margin: 0 auto 8px;
+}
+
+.kora-logo {
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+	/* white brain, black outline; in dark themes a thin light halo keeps the outline visible (sticker look) */
+	--kora-ink: #000;
+	--kora-paper: #fff;
+	--kora-halo: transparent;
+}
+
+.theme-dark .kora-logo {
+	--kora-halo: #fff;
+}
+
+.kora-logo .kora-halo { fill: var(--kora-halo); stroke: var(--kora-halo); }
+.kora-logo .kora-outline { fill: var(--kora-ink); stroke: var(--kora-ink); }
+.kora-logo .kora-fill { fill: var(--kora-paper); stroke: var(--kora-paper); }
+.kora-logo .kora-folds { fill: none; stroke: var(--kora-ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.kora-logo .kora-eye { fill: var(--kora-ink); stroke: none; }
+
+.kora-logo .kora-art {
+	transform-origin: 50% 50%;
+	animation: kora-bob 3.6s ease-in-out infinite;
+}
+
+.kora-logo .kora-eye {
+	transform-box: fill-box;
+	transform-origin: center;
+	animation: kora-blink 4.8s infinite;
+}
+
+.kora-logo .kora-eyes {
+	animation: none;
+}
+
+/* the AI request is pending: eyes look around, the brain pulses */
+.kora-logo.is-thinking .kora-art {
+	animation: kora-pulse 1.1s ease-in-out infinite;
+}
+
+.kora-logo.is-thinking .kora-eyes {
+	animation: kora-look 2.4s ease-in-out infinite;
+}
+
+.kora-logo.is-thinking .kora-eye {
+	animation: kora-blink 2.4s infinite;
+}
+
+.kora-auth-hero {
+	margin: 0 auto 6px;
+}
+
+@keyframes kora-bob {
+	0%, 100% { transform: translateY(0); }
+	50% { transform: translateY(-2px); }
+}
+
+@keyframes kora-blink {
+	0%, 91%, 100% { transform: scaleY(1); }
+	94%, 96% { transform: scaleY(0.08); }
+}
+
+@keyframes kora-pulse {
+	0%, 100% { transform: scale(1); }
+	50% { transform: scale(1.07); }
+}
+
+@keyframes kora-look {
+	0%, 100% { transform: translate(0, 0); }
+	20% { transform: translate(-5px, 2px); }
+	45% { transform: translate(-2px, -3px); }
+	70% { transform: translate(3px, 3px); }
+}
+
+/* ---------- Ask: paper-plane send button ---------- */
+
+.kora-input-row {
+	display: flex;
+	align-items: flex-end;
+	gap: 6px;
+}
+
+.kora-input-row .kora-input {
+	flex: 1;
+	min-width: 0;
+	width: auto;
+}
+
+.kora-send {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	overflow: hidden;
+	border-radius: var(--radius-s, 4px);
+	border: 1px solid var(--text-normal);
+	background: var(--text-normal);
+	color: var(--background-primary);
+	box-shadow: none;
+	cursor: pointer;
+}
+
+.kora-send:hover {
+	background: var(--text-muted);
+	border-color: var(--text-muted);
+}
+
+.kora-send .svg-icon {
+	width: 16px;
+	height: 16px;
+}
+
+/* click: the plane flies off to the upper right ... */
+.kora-send.is-sent .svg-icon {
+	animation: kora-fly-off 0.28s ease-in forwards;
+}
+
+/* ... and a new one glides in after the answer has rendered */
+.kora-send.is-arriving .svg-icon {
+	animation: kora-fly-in 0.35s ease-out;
+}
+
+@keyframes kora-fly-off {
+	to { transform: translate(22px, -22px) scale(0.8); opacity: 0; }
+}
+
+@keyframes kora-fly-in {
+	from { transform: translate(-18px, 18px); opacity: 0; }
+	to { transform: translate(0, 0); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.kora-logo .kora-art,
+	.kora-logo .kora-eyes,
+	.kora-logo .kora-eye,
+	.kora-send .svg-icon {
+		animation: none !important;
+	}
+}
+
