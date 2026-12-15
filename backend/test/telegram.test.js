@@ -246,3 +246,62 @@ test("TELEGRAM_REPLY_MODE defaults to webhook", async () => {
   assert.equal(configFromEnv({ TELEGRAM_REPLY_MODE: "API" }).telegram.replyMode, "api");
   assert.equal(configFromEnv({ TELEGRAM_REPLY_MODE: "webhook" }).telegram.replyMode, "webhook");
 });
+
+test("bot language: ru/uk/be/kk get Russian, others English", async () => {
+  const { botLang } = await import("../src/pay/telegram.js");
+  for (const c of ["ru", "ru-RU", "uk", "be", "kk", "KK-kz"]) assert.equal(botLang(c), "ru", c);
+  for (const c of ["en", "de", undefined, "", "rus"]) assert.equal(botLang(c), "en", String(c));
+});
+
+test("bot replies are localized by language_code", async () => {
+  const tg = fakeTelegram();
+  const s = await startServer({ telegram }, { telegramFetch: tg.fn });
+  try {
+    const { token } = await signUp(s.call, "ru@test.io", "dev-ru");
+    const ru = { id: 7001, language_code: "ru-RU" };
+    const uk = { id: 7001, language_code: "uk" };
+    const en = { id: 7002, language_code: "en" };
+    const msg = (from, text) => ({ message: { message_id: 1, from, chat: { id: from.id }, text } });
+
+    assert.match((await update(s, msg(ru, "/start"))).body.text, /Привет! Это бот Kora Learning/);
+    assert.match((await update(s, msg(en, "/start"))).body.text, /Kora Learning bot/);
+    assert.match((await update(s, msg({ id: 7003 }, "/help"))).body.text, /Kora Learning bot/, "no language_code: English");
+    assert.match((await update(s, msg(ru, "/start buy"))).body.text, /Сначала нужно привязать/);
+    assert.match((await update(s, msg(ru, "/start Lbadcode"))).body.text, /недействительна или устарела/);
+
+    const link = await s.call("POST", "/billing/telegram/link", {}, token);
+    assert.match((await update(s, msg(uk, "/start " + link.body.code))).body.text, /привязан к аккаунту ru@test\.io/);
+    const bal = (await update(s, msg(ru, "/balance"))).body.text;
+    assert.match(bal, /Ваш баланс: 5\s000 токенов/);
+    const buy = (await update(s, msg(ru, "/buy"))).body;
+    assert.equal(buy.text, "Выберите пакет токенов (цены предварительные):");
+    assert.match(buy.reply_markup.inline_keyboard[0][0].text, /200\s000 токенов: 150/);
+
+    const inv = (await update(s, msg(ru, "/start buy_student"))).body;
+    assert.equal(inv.method, "sendInvoice");
+    assert.match(inv.title, /1\s000\s000 токенов/);
+    assert.match(inv.description, /Пакет токенов «student»/);
+    assert.match(inv.prices[0].label, /токенов/);
+
+    const cbInv = (await update(s, { callback_query: { id: "c1", from: ru, message: { message_id: 2, chat: { id: 7001 } }, data: "buy:starter" } })).body;
+    assert.equal(cbInv.method, "sendInvoice");
+    assert.match(cbInv.title, /токенов/);
+
+    const pc = (await update(s, { pre_checkout_query: { id: "q1", from: ru, currency: "XTR", total_amount: 550, invoice_payload: "ko_missing" } })).body;
+    assert.equal(pc.ok, false);
+    assert.match(pc.error_message, /Заказ не найден/);
+    const pcEn = (await update(s, { pre_checkout_query: { id: "q2", from: en, currency: "XTR", total_amount: 550, invoice_payload: "ko_missing" } })).body;
+    assert.match(pcEn.error_message, /Order not found/);
+
+    const paid = { message: { message_id: 3, from: ru, chat: { id: 7001 }, successful_payment: { currency: "XTR", total_amount: 550, invoice_payload: inv.payload, telegram_payment_charge_id: "chg_ru" } } };
+    const conf = (await update(s, paid)).body;
+    assert.equal(conf.method, "sendMessage");
+    assert.match(conf.text, /Спасибо за покупку! Начислено \+1\s000\s000 токенов/);
+    const mm = (await update(s, { message: { message_id: 4, from: ru, chat: { id: 7001 }, successful_payment: { currency: "XTR", total_amount: 1, invoice_payload: cbInv.payload, telegram_payment_charge_id: "chg_bad" } } })).body;
+    assert.match(mm.text, /не смогли найти соответствующий заказ/);
+    assert.match(mm.text, /chg_bad/);
+    assert.equal(tg.calls.length, 0);
+  } finally {
+    await s.close();
+  }
+});
