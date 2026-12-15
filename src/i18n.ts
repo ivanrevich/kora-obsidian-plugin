@@ -87,7 +87,7 @@ const en = {
 	diagRunning: "Checking…",
 	errUnknown: "Something went wrong. See the details below.",
 	welcome: "Signed in as {email}. Balance: {n} tokens.",
-	accountDisclosure: "An account is needed only for Kora paid access. The first 5000 tokens are free (one free start per device). Your email, a random installation ID and a hash of device traits are sent to the Kora server.",
+	accountDisclosure: "An account is needed only for Kora paid access. The first 20000 tokens are free (one free start per device). Your email, a random installation ID and a hash of device traits are sent to the Kora server.",
 	// payments
 	buyTitle: "Buy tokens",
 	buyIntro: "Prices are preliminary. Tokens never expire. Unused tokens can be refunded, see the terms.",
@@ -223,7 +223,7 @@ const ru: Dict = {
 	diagRunning: "Проверяю…",
 	errUnknown: "Что-то пошло не так. Подробности ниже.",
 	welcome: "Вход выполнен: {email}. Баланс: {n} токенов.",
-	accountDisclosure: "Аккаунт нужен только для платного доступа Kora. Первые 5000 токенов бесплатно (один бесплатный старт на устройство). На сервер Kora передаются email, случайный ID установки и хэш характеристик устройства.",
+	accountDisclosure: "Аккаунт нужен только для платного доступа Kora. Первые 20000 токенов бесплатно (один бесплатный старт на устройство). На сервер Kora передаются email, случайный ID установки и хэш характеристик устройства.",
 	cmdToggle: "Показать/скрыть окно Kora под заметкой",
 	cmdQuestions: "Вопросы по текущей заметке",
 	cmdReview: "Повторить карточки",

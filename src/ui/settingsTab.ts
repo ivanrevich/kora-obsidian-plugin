@@ -24,7 +24,7 @@ export class KoraSettingTab extends PluginSettingTab {
 
 		new Setting(containerEl)
 			.setName("Access mode")
-			.setDesc("Kora account: we pay the AI provider, you get 5000 free tokens, then paid access. Own API key: requests go straight from Obsidian to your provider, nothing goes through Kora.")
+			.setDesc("Kora account: we pay the AI provider, you get 20000 free tokens, then paid access. Own API key: requests go straight from Obsidian to your provider, nothing goes through Kora.")
 			.addDropdown((d) =>
 				d
 					.addOption("kora", "Kora account")
@@ -42,7 +42,7 @@ export class KoraSettingTab extends PluginSettingTab {
 			const sess = this.plugin.data.session;
 			const acc = new Setting(containerEl)
 				.setName(sess ? sess.email : "Not signed in")
-				.setDesc(sess ? `Balance: ${formatTokens(sess.balance ?? 0)} tokens` : "Email + confirmation code + password. One free start (5000 tokens) per device.");
+				.setDesc(sess ? `Balance: ${formatTokens(sess.balance ?? 0)} tokens` : "Email + confirmation code + password. One free start (20000 tokens) per device.");
 			if (sess) {
 				acc.addButton((b) =>
 					b.setButtonText("Refresh").onClick(async () => {

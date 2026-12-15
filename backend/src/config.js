@@ -20,7 +20,7 @@ export function configFromEnv(env = process.env) {
     port: int(env.PORT, 8787),
     publicUrl: env.PUBLIC_URL || `http://localhost:${int(env.PORT, 8787)}`,
     dbPath: env.DB_PATH || "./data/kora.db",
-    freeTokens: int(env.FREE_TOKENS, 10000),
+    freeTokens: int(env.FREE_TOKENS, 20000),
     freeGrantsPerDevice: int(env.FREE_GRANTS_PER_DEVICE, 1),
     provider: env.PROVIDER || "mock",
     upstreamBaseUrl: env.UPSTREAM_BASE_URL || "https://api.deepseek.com/v1",
