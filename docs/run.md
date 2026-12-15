@@ -22,7 +22,7 @@ npm start                 # http://localhost:8787
 2. Скопируйте `main.js`, `manifest.json`, `styles.css` в `<хранилище>/.obsidian/plugins/kora-learning/`.
 3. Settings → Community plugins → выключите Restricted mode → включите **Kora Learning**.
 4. Settings → Kora Learning:
-   - режим **Kora account** → «Sign in / create account» → email, пароль → код → готово, на балансе 5000 токенов;
+   - режим **Kora account** → «Sign in / create account» → email, пароль → код → готово, на балансе 10000 токенов;
    - или режим **Own API key** — см. [own-api-key.md](own-api-key.md).
 5. Откройте заметку в режиме редактирования → панель Kora появляется под заметкой сама (её можно закрыть крестиком; вернуть — иконка «шапочки» слева, команда **Toggle Kora box under the note** или клик по «Kora: …» в строке состояния).
 

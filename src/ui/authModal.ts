@@ -7,7 +7,7 @@ import { describeError } from "../llm/http";
 
 /** Sign in / create account (email + 6-digit code + password). */
 export class AuthModal extends Modal {
-	private mode: "login" | "register" | "code" = "login";
+	private mode: "login" | "register" | "code" | "forgot" | "reset" = "login";
 	private email = "";
 	private password = "";
 	private code = "";
@@ -58,15 +58,37 @@ export class AuthModal extends Modal {
 			}
 		}
 
-		if (this.mode === "code") {
+		if (this.mode === "code" || this.mode === "reset") {
 			new Setting(el).setName(t("code")).addText((tx) => {
 				tx.setPlaceholder("123456").setValue(this.code).onChange((v) => (this.code = v.trim()));
 				tx.inputEl.inputMode = "numeric";
 				tx.inputEl.focus();
 			});
+			if (this.mode === "reset") {
+				new Setting(el).setName(t("password")).addText((tx) => {
+					tx.setValue(this.password).onChange((v) => (this.password = v));
+					tx.inputEl.type = "password";
+				});
+			}
 			new Setting(el)
-				.addButton((b) => b.setButtonText(t("confirm")).setCta().onClick(() => void this.submit()))
+				.addButton((b) => b.setButtonText(this.mode === "reset" ? t("resetPassword") : t("confirm")).setCta().onClick(() => void this.submit()))
 				.addButton((b) => b.setButtonText(t("resend")).onClick(() => void this.resend()));
+			return;
+		}
+		if (this.mode === "forgot") {
+			new Setting(el).setName(t("email")).addText((tx) => {
+				tx.setPlaceholder("you@example.com").setValue(this.email).onChange((v) => (this.email = v.trim()));
+				tx.inputEl.type = "email";
+			});
+			new Setting(el)
+				.addButton((b) => b.setButtonText(t("sendResetCode")).setCta().onClick(() => void this.submit()))
+				.addButton((b) =>
+					b.setButtonText(t("back")).onClick(() => {
+						this.mode = "login";
+						this.error = "";
+						this.draw();
+					}),
+				);
 			return;
 		}
 		new Setting(el).setName(t("email")).addText((tx) => {
@@ -91,6 +113,15 @@ export class AuthModal extends Modal {
 					this.draw();
 				}),
 			);
+		if (this.mode === "login") {
+			new Setting(el).addButton((b) =>
+				b.setButtonText(t("forgotPassword")).onClick(() => {
+					this.mode = "forgot";
+					this.error = "";
+					this.draw();
+				}),
+			);
+		}
 	}
 
 	private sentInfo(devCode?: string): string {
@@ -122,6 +153,17 @@ export class AuthModal extends Modal {
 				new Notice(t("welcome", { email: r.email, n: r.balance }));
 				this.close();
 				return;
+			} else if (this.mode === "forgot") {
+				const r = await api.forgot(this.email);
+				this.mode = "reset";
+				this.info = this.sentInfo(r.devCode);
+			} else if (this.mode === "reset") {
+				await api.reset(this.email, this.code, this.password);
+				new Notice(t("passwordReset"));
+				this.mode = "login";
+				this.password = "";
+				this.code = "";
+				this.info = "";
 			} else {
 				const r = await api.login(this.email, this.password);
 				await this.plugin.setSession(r.token, r.email, r.balance);

@@ -230,6 +230,41 @@ export function createApp({ config, db, provider, emailSender, log = console, te
     }),
   );
 
+  app.post(
+    "/auth/forgot",
+    limitAuth,
+    wrap(async (req, res) => {
+      const email = String(req.body?.email ?? "").trim().toLowerCase();
+      if (!isEmail(email)) throw new ApiError(400, "Invalid email");
+      const user = getUserByEmail(email);
+      if (!user) return res.json({ ok: true }); // do not reveal if email exists
+      const extra = await sendCode(email).catch(() => ({}));
+      res.json({ ok: true, ...extra });
+    }),
+  );
+
+  app.post(
+    "/auth/reset",
+    limitAuth,
+    wrap(async (req, res) => {
+      const email = String(req.body?.email ?? "").trim().toLowerCase();
+      const code = String(req.body?.code ?? "").trim();
+      const password = String(req.body?.password ?? "");
+      if (password.length < 8 || password.length > 200) throw new ApiError(400, "Password must be at least 8 characters");
+      const user = getUserByEmail(email);
+      if (!user) throw new ApiError(400, "Wrong code");
+      const row = db.prepare("SELECT * FROM codes WHERE email = ?").get(email);
+      if (!row || row.expires_at < Date.now() || sha256(`${email}:${code}`) !== row.code_hash) {
+        if (row) db.prepare("UPDATE codes SET attempts = attempts + 1 WHERE email = ?").run(email);
+        throw new ApiError(400, "Wrong or expired code");
+      }
+      db.prepare("DELETE FROM codes WHERE email = ?").run(email);
+      const hash = await hashPassword(password);
+      db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(hash, user.id);
+      res.json({ ok: true });
+    }),
+  );
+
   app.post("/auth/logout", requireUser, (req, res) => {
     db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(req.sessionHash);
     res.json({ ok: true });

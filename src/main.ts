@@ -1,4 +1,4 @@
-import { MarkdownView, Notice, Platform, Plugin, requestUrl, type TAbstractFile } from "obsidian";
+import { MarkdownView, Notice, Platform, Plugin, requestUrl, type TAbstractFile, Menu } from "obsidian";
 import type { EditorView } from "@codemirror/view";
 import { boxExtension, setBoxOpen, type BoxHost } from "./ui/editorExtension";
 import { KoraBox } from "./ui/box";
@@ -124,8 +124,36 @@ export default class KoraPlugin extends Plugin {
 				this.autoOpenBox();
 			}),
 		);
-		if (this.cfg.mode === "kora" && this.data.session) void this.refreshAccount(false);
-	}
+		this.registerEvent(
+			this.app.workspace.on("editor-menu", (menu: Menu, editor) => {
+				menu.addItem((item) => {
+					item.setTitle(t("cmdCallKora"))
+						.setIcon(KORA_ICON_ID)
+						.onClick(() => {
+							const view = this.activeEditorView();
+							if (view) {
+								this.toggleBox(true);
+								this.boxFor(view).focus();
+							}
+						});
+				});
+			}),
+		);
+		this.registerEvent(
+			this.app.workspace.on("file-menu", (menu: Menu, file) => {
+				if (file instanceof TAbstractFile && "extension" in file && (file as any).extension === "md") {
+					menu.addItem((item) => {
+						item.setTitle(t("cmdCallKora"))
+							.setIcon(KORA_ICON_ID)
+							.onClick(() => {
+								void this.app.workspace.getLeaf().openFile(file as any).then(() => {
+									window.setTimeout(() => this.toggleBox(true), 300);
+								});
+							});
+					});
+				}
+			}),
+		);
 
 	onunload(): void {
 		/* editor extensions, commands and events are cleaned up by Obsidian */

@@ -107,6 +107,11 @@ export class KoraBox {
 	private async runAsk(): Promise<void> {
 		const q = this.draft.trim();
 		if (!q) return this.toast(t("needTopic"));
+		const lower = q.toLowerCase();
+		if (/(курс|course|структур|outline|plan of|структура курса)/i.test(lower)) {
+			this.draft = q;
+			return void this.runPlan();
+		}
 		await this.aiResult(() => askMessages(q, noteContext(this.noteText()), this.plugin.cfg.language), () => (this.draft = ""));
 	}
 
@@ -317,7 +322,11 @@ export class KoraBox {
 		const s = this.plugin.cfg;
 		await this.withAi(async () => {
 			const res = await this.plugin.chat(build(), { maxTokens: s.maxOutputTokens });
-			this.state = { kind: "result", markdown: post ? post(res.text) : res.text.trim() + "\n", onInsert, again: () => void this.aiResult(build, onInsert, post) };
+			const md = post ? post(res.text) : res.text.trim() + "\n";
+			this.insert(md);
+			onInsert?.();
+			this.state = { kind: "result", markdown: md, onInsert: undefined, again: () => void this.aiResult(build, onInsert, post) };
+			// result view now shows keep/remove confirmation
 		});
 	}
 
@@ -451,21 +460,23 @@ export class KoraBox {
 		const row = body.createDiv({ cls: "kora-actions" });
 		this.btn(
 			row,
-			t("insert"),
+			t("keep"),
 			() => {
-				this.insert(st.markdown);
-				st.onInsert?.();
 				this.state = { kind: "home" };
 				this.render();
 			},
 			"mod-cta",
 		);
-		this.btn(row, t("copy"), () => void navigator.clipboard.writeText(st.markdown));
-		if (st.again) this.btn(row, t("retry"), st.again);
-		this.btn(row, t("discard"), () => {
+		this.btn(row, t("remove"), () => {
+			// remove the last inserted block (approx by length)
+			const doc = this.view.state.doc;
+			const len = st.markdown.length + 2; // rough
+			const from = Math.max(0, doc.length - len);
+			this.view.dispatch({ changes: { from, to: doc.length, insert: "" } });
 			this.state = { kind: "home" };
 			this.render();
 		});
+		if (st.again) this.btn(row, t("retry"), st.again);
 	}
 
 	private renderQuiz(body: HTMLElement, st: Extract<ViewState, { kind: "quiz" }>): void {

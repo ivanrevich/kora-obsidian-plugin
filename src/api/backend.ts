@@ -80,6 +80,12 @@ export class KoraBackend {
 	login(email: string, password: string) {
 		return postJson(this.http, `${trim(this.baseUrl)}/auth/login`, this.body({ email, password })) as Promise<{ token: string; email: string; balance: number }>;
 	}
+	forgot(email: string) {
+		return postJson(this.http, `${trim(this.baseUrl)}/auth/forgot`, this.body({ email })) as Promise<{ ok: boolean; devCode?: string }>;
+	}
+	reset(email: string, code: string, password: string) {
+		return postJson(this.http, `${trim(this.baseUrl)}/auth/reset`, this.body({ email, code, password })) as Promise<{ ok: boolean }>;
+	}
 	logout(token: string) {
 		return postJson(this.http, `${trim(this.baseUrl)}/auth/logout`, {}, { Authorization: `Bearer ${token}` });
 	}

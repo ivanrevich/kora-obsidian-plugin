@@ -60,10 +60,10 @@ Built for students before an exam: open a lecture note, press **Questions**, and
 
 ## Install
 
-1. **Community plugins (recommended).** In Obsidian open **Settings → Community plugins → Browse**, search for **Kora Learning**, then **Install** and **Enable**. If it does not show up yet, use one of the options below.
-2. **From the website.** Download an installer or the zip at [koramind.space](https://koramind.space/#install) and follow the steps there.
+1. **From the website (recommended).** Download the installer or zip at [koramind.space](https://koramind.space/#install) and follow the steps there. This is the easiest way.
+2. **Community plugins.** In Obsidian open **Settings → Community plugins → Browse**, search for **Kora Learning**, then **Install** and **Enable** (once approved in the catalog).
 3. **BRAT.** Install the BRAT plugin, choose *Add beta plugin* and enter `ivanrevich/kora-obsidian-plugin`.
-4. **Manually.** Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/ivanrevich/kora-obsidian-plugin/releases/latest), put them into `<your vault>/.obsidian/plugins/kora-learning/`, restart Obsidian and enable the plugin in **Settings → Community plugins**.
+4. Manual installation is no longer the default; use the website or catalog instead.
 
 Requires Obsidian 1.5.0 or newer.
 
@@ -71,7 +71,7 @@ Requires Obsidian 1.5.0 or newer.
 
 1. Open **Settings → Kora Learning** and choose how to connect:
    - **Own API key (free plugin):** pick a provider (OpenAI, DeepSeek, OpenRouter, Groq, Ollama, Anthropic, Google Gemini) and paste your key. You pay the provider directly for tokens.
-   - **Kora account:** sign in with your email and a confirmation code. The first 5000 tokens are free; paid token packages are planned (prices are preliminary, see [koramind.space](https://koramind.space)).
+   - **Kora account:** sign in with your email and a confirmation code. The first 10000 tokens are free; paid token packages are planned (prices are preliminary, see [koramind.space](https://koramind.space)).
 2. Open a note in editing mode. The Kora box appears under the last line. If it is hidden, click **Kora** in the status bar.
 3. Type a topic or a question and press the paper-plane button, or use **Plan & theory**, **Questions**, **My questions**, **Explain selection**, **Summary** and **Review**.
 
@@ -96,7 +96,7 @@ Questions, bugs, ideas: open an [issue on GitHub](https://github.com/ivanrevich/
 
 **Kora Learning — «Докопайся до сути».** Окно с ИИ прямо под последней строкой заметки в Obsidian. Объясняет тему по шагам (с режимом «Сначала угадай»), задаёт вопросы шести типов и проверяет ответы, учит задавать собственные вопросы («Свои вопросы») и повторяет материал по интервальной схеме 1 → 2 → 4 → 8 дней. Всё, что вы принимаете, вставляется в заметку обычным Markdown. Интерфейс на русском и английском, работает на компьютере и телефоне.
 
-Установка: **Настройки → Сторонние плагины → Обзор → «Kora Learning»**, либо установщик на [koramind.space](https://koramind.space). С собственным API-ключом плагин бесплатный; аккаунт Kora даёт 5000 бесплатных токенов. Подробности и политика конфиденциальности — на сайте.
+Установка: **Настройки → Сторонние плагины → Обзор → «Kora Learning»**, либо установщик на [koramind.space](https://koramind.space). С собственным API-ключом плагин бесплатный; аккаунт Kora даёт 10000 бесплатных токенов. Подробности и политика конфиденциальности — на сайте.
 
 <table>
   <tr>
