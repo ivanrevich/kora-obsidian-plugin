@@ -54,8 +54,9 @@
     </div>
     <div class="card" id="buy">
       <b>Купить токены</b>
-      <p class="muted">Оплата пока не подключена (TODO). Пакеты:</p>
+      <p class="muted">Цены предварительные. Картой (российской или иностранной) или звёздами Telegram. Неиспользованные токены можно вернуть, см. <a href="https://koramind.space/terms/">оферту</a> и <a href="https://koramind.space/privacy/">политику конфиденциальности</a>.</p>
       <div id="packages"></div>
+      <div class="row" id="tg-row"><button class="ghost" id="tg-link" type="button">Подключить Telegram-бота</button></div>
     </div>
     <div class="card">
       <b>Последние запросы</b>
@@ -114,10 +115,39 @@ async function load() {
     const a = await api("/account", null, token);
     $("auth").classList.add("hidden"); $("account").classList.remove("hidden");
     $("acc-email").textContent = a.email; $("acc-balance").textContent = a.balance.toLocaleString("ru-RU");
-    $("packages").innerHTML = a.packages.map((p) => "<div class='row' style='justify-content:space-between'><span>" + p.tokens.toLocaleString("ru-RU") + " токенов</span><span>$" + p.priceUsd + "</span></div>").join("");
+    renderPackages(a);
     $("usage").innerHTML = a.usage.map((u) => "<tr><td>" + u.model + "</td><td>" + u.input_tokens + "</td><td>" + u.output_tokens + (u.estimated ? "*" : "") + "</td><td>" + u.charged + "</td></tr>").join("") || "<tr><td colspan=4 class=muted>пока пусто</td></tr>";
   } catch (err) { localStorage.removeItem("kora-token"); show(err.message); }
 }
+function renderPackages(a) {
+  const box = $("packages"); box.textContent = "";
+  const m = a.paymentMethods || {};
+  for (const p of a.packages) {
+    const row = document.createElement("div"); row.className = "row"; row.style.cssText = "justify-content:space-between;align-items:center;margin-top:8px";
+    const label = document.createElement("span"); label.textContent = p.tokens.toLocaleString("ru-RU") + " токенов · " + p.priceRub + " ₽ · $" + p.priceUsd + " · " + p.priceStars + " ⭐";
+    row.appendChild(label);
+    const btns = document.createElement("span");
+    for (const [method, text] of [["card", "Картой"], ["stars", "Stars"]]) {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.style.marginTop = "0"; b.style.marginLeft = "6px";
+      if (!m[method]) b.title = "Пока не подключено на этом сервере";
+      b.onclick = () => pay(p.id, method);
+      btns.appendChild(b);
+    }
+    row.appendChild(btns); box.appendChild(row);
+  }
+  $("tg-row").classList.toggle("hidden", !m.stars);
+  $("tg-link").textContent = a.telegramLinked ? "Telegram-бот подключён (переподключить)" : "Подключить Telegram-бота";
+}
+async function pay(packageId, method) {
+  try {
+    const r = await api("/billing/checkout", { packageId, method }, localStorage.getItem("kora-token"));
+    show("Открываем оплату…"); location.href = r.url;
+  } catch (err) { show(err.message); }
+}
+$("tg-link").onclick = async () => {
+  try { const r = await api("/billing/telegram/link", {}, localStorage.getItem("kora-token")); if (r.deepLink) location.href = r.deepLink; else show("Код привязки: " + r.code); } catch (err) { show(err.message); }
+};
+if (/payment=success/.test(location.search)) setTimeout(() => show("Спасибо! Токены придут в течение минуты после подтверждения оплаты. Обновите страницу."), 100);
 $("logout").onclick = async () => { const t = localStorage.getItem("kora-token"); localStorage.removeItem("kora-token"); try { await api("/auth/logout", {}, t); } catch {} location.reload(); };
 load();
 </script>

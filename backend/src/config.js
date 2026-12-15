@@ -32,5 +32,18 @@ export function configFromEnv(env = process.env) {
     devicePepper: env.DEVICE_PEPPER || "dev-pepper",
     adminToken: env.ADMIN_TOKEN || "",
     sessionDays: int(env.SESSION_DAYS, 60),
+    // Card payments (Prodamus). All empty = card payments report "not configured".
+    prodamus: {
+      payformUrl: env.PRODAMUS_PAYFORM_URL || "",
+      secretKey: env.PRODAMUS_SECRET_KEY || "",
+      sys: env.PRODAMUS_SYS || "",
+      demoMode: bool(env.PRODAMUS_DEMO_MODE, false),
+    },
+    // Telegram Stars bot
+    telegram: {
+      botToken: env.TELEGRAM_BOT_TOKEN || "",
+      botUsername: (env.TELEGRAM_BOT_USERNAME || "").replace(/^@/, ""),
+      webhookSecret: env.TELEGRAM_WEBHOOK_SECRET || "",
+    },
   };
 }

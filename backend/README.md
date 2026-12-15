@@ -11,4 +11,4 @@ npm test
 
 Requires Node.js 22.13+ (built-in `node:sqlite`). Full documentation (in Russian): [../docs/backend.md](../docs/backend.md).
 
-Not deployed anywhere; payments and email delivery are stubs (see docs).
+Not deployed anywhere; card payments (Prodamus) and Telegram Stars are implemented but disabled until keys are set (see docs/payments.md); email delivery is still a stub.

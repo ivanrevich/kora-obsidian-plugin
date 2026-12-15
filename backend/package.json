@@ -10,7 +10,8 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env src/index.js",
     "dev": "node --watch --env-file-if-exists=.env src/index.js",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "telegram:webhook": "node --env-file-if-exists=.env scripts/telegram-webhook.js"
   },
   "license": "MIT",
   "dependencies": {

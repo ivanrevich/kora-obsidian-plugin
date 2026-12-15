@@ -51,6 +51,38 @@ CREATE TABLE IF NOT EXISTS ledger (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS ledger_user ON ledger(user_id);
+-- a purchase can never be credited twice, even if two requests race
+CREATE UNIQUE INDEX IF NOT EXISTS ledger_purchase_once ON ledger(reason) WHERE reason LIKE 'purchase:%';
+
+-- payment orders: created at checkout, flipped to "paid" exactly once by a verified webhook
+CREATE TABLE IF NOT EXISTS orders (
+  order_num TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  package_id TEXT NOT NULL,
+  provider TEXT NOT NULL,           -- prodamus | telegram-stars
+  tokens INTEGER NOT NULL,
+  amount INTEGER NOT NULL,          -- RUB for prodamus, Stars for telegram-stars
+  currency TEXT NOT NULL,           -- RUB | XTR
+  status TEXT NOT NULL,             -- pending | paid | canceled | failed
+  external_id TEXT,                 -- provider payment id (Prodamus order id, Telegram charge id)
+  paid_amount TEXT,
+  paid_currency TEXT,
+  created_at INTEGER NOT NULL,
+  paid_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS orders_user ON orders(user_id);
+
+-- Telegram account linking
+CREATE TABLE IF NOT EXISTS telegram_links (
+  code_hash TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  expires_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS telegram_accounts (
+  tg_user_id TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL UNIQUE REFERENCES users(id),
+  linked_at INTEGER NOT NULL
+);
 `;
 
 export function openDb(path) {

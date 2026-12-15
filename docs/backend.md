@@ -15,7 +15,11 @@
 | GET | `/account` | email, баланс, сколько выдано бесплатно, последние 50 запросов, пакеты |
 | GET | `/v1/models` | модели и их множители |
 | POST | `/v1/chat/completions` | OpenAI-совместимый прокси (без стриминга) + поле `kora: {charged, balance, estimated, max_tokens}` |
-| POST | `/billing/checkout` | **заглушка**, отвечает 501 |
+| GET | `/billing/packages` | пакеты (цены предварительные) и включённые способы оплаты |
+| POST | `/billing/checkout` | `{packageId, method: "card"\|"stars"}` → `{url, orderId}`; без ключей — 503 `payments_not_configured` |
+| POST | `/billing/webhook/prodamus` | вебхук Prodamus (подпись в заголовке `Sign`), идемпотентное зачисление |
+| POST | `/billing/telegram/link` | одноразовый код и ссылка `t.me/<бот>?start=<код>` для привязки Telegram |
+| POST | `/telegram/webhook` | вебхук бота (секрет в `X-Telegram-Bot-Api-Secret-Token`): `/start`, `/buy`, `/balance`, pre-checkout, successful_payment |
 | POST | `/admin/credit` | ручное пополнение, только с заголовком `X-Admin-Token` = `ADMIN_TOKEN` |
 | GET | `/` | веб-кабинет (`public/index.html`) |
 
@@ -62,7 +66,7 @@
 
 ## Что заглушено (TODO)
 
-- **Оплата** (`src/payments.js`): `/billing/checkout` отвечает 501. План: Stripe / Paddle / LemonSqueezy или ЮKassa / CloudPayments для карт РФ; вебхук с проверкой подписи → `addLedger({ delta: tokens, reason: "purchase:<id>" })` идемпотентно по id платежа. Пакеты-примеры: 200k / 1M / 5M токенов за $2 / $8 / $30 — цены нужно пересчитать от реальной себестоимости.
+- **Оплата** реализована (Prodamus для карт РФ и зарубежных, Telegram Stars), но выключена до появления ключей: см. [payments.md](payments.md) (сравнение сервисов, переменные окружения, регистрация, бот). Цены пакетов предварительные и должны быть пересчитаны от реальной себестоимости.
 - **Отправка писем** (`src/email.js`): сейчас `EMAIL_TRANSPORT=console` пишет код в лог. Нужно SMTP (nodemailer) или HTTP API (Resend, Postmark, SES) с SPF/DKIM для домена koramind.space.
 - **Стриминг** ответов (`stream: true` → 400).
 - Сброс пароля, удаление аккаунта (нужно для GDPR / 152-ФЗ), Postgres вместо SQLite при нескольких инстансах, rate limit в Redis.

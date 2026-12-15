@@ -6,7 +6,9 @@ import { canonicalEmail, hashPassword, isEmail, newCode, newToken, rateLimiter, 
 import { chargeFor, contentText, estimateMessagesTokens, normalizeUsage } from "./tokens.js";
 import { createEmailSender } from "./email.js";
 import { createProvider } from "./providers.js";
-import { createCheckout, PACKAGES } from "./payments.js";
+import { PACKAGES, PaymentError, closeOrder, createOrder, creditOrder, notConfigured, packageById } from "./payments.js";
+import { createProdamus } from "./pay/prodamus.js";
+import { createLinkCode, createStarsCheckout, createTelegram, handleUpdate, telegramLinked } from "./pay/telegram.js";
 
 const CODE_TTL_MS = 15 * 60 * 1000;
 const CODE_MAX_ATTEMPTS = 5;
@@ -24,12 +26,14 @@ const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).cat
 
 /**
  * Create the Express app. Everything external is injectable for tests.
- * @param {{config: ReturnType<import("./config.js").configFromEnv>, db?: any, provider?: any, emailSender?: any, log?: Console}} deps
+ * @param {{config: ReturnType<import("./config.js").configFromEnv>, db?: any, provider?: any, emailSender?: any, log?: Console, telegramFetch?: typeof fetch}} deps
  */
-export function createApp({ config, db, provider, emailSender, log = console }) {
+export function createApp({ config, db, provider, emailSender, log = console, telegramFetch }) {
   db = db ?? openDb(config.dbPath);
   provider = provider ?? createProvider(config);
   emailSender = emailSender ?? createEmailSender(config, log);
+  const prodamus = createProdamus(config);
+  const tg = createTelegram(config, telegramFetch);
   const authLimit = rateLimiter({ windowMs: 10 * 60 * 1000, max: 30 });
   const inflight = new Set();
 
@@ -37,6 +41,7 @@ export function createApp({ config, db, provider, emailSender, log = console }) 
   app.disable("x-powered-by");
   app.set("trust proxy", "loopback");
   app.use(express.json({ limit: "512kb" }));
+  app.use(express.urlencoded({ extended: true, limit: "256kb" })); // Prodamus webhooks are form-encoded
 
   // ---------- helpers
 
@@ -208,7 +213,15 @@ export function createApp({ config, db, provider, emailSender, log = console }) 
       .all(req.user.id)
       .map((r) => ({ ...r, estimated: !!r.estimated }));
     const grant = db.prepare("SELECT COALESCE(SUM(delta),0) AS g FROM ledger WHERE user_id = ? AND reason = 'free-start'").get(req.user.id);
-    res.json({ email: req.user.email, balance: balanceOf(db, req.user.id), freeTokensGranted: Number(grant.g), usage, packages: PACKAGES });
+    res.json({
+      email: req.user.email,
+      balance: balanceOf(db, req.user.id),
+      freeTokensGranted: Number(grant.g),
+      usage,
+      packages: PACKAGES,
+      paymentMethods: { card: prodamus.configured, stars: tg.configured },
+      telegramLinked: telegramLinked(db, req.user.id),
+    });
   });
 
   app.get("/v1/models", (_req, res) => {
@@ -270,10 +283,62 @@ export function createApp({ config, db, provider, emailSender, log = console }) 
     }),
   );
 
-  app.post("/billing/checkout", requireUser, (req, res) => {
-    const r = createCheckout(req.user, req.body?.packageId);
-    res.status(r.status ?? 200).json(r.ok ? r : { error: { message: r.error, code: "payments_not_configured" }, packages: PACKAGES });
+  // ---------- billing (see docs/payments.md). Prices in PACKAGES are preliminary.
+
+  app.get("/billing/packages", (_req, res) => res.json({ packages: PACKAGES, methods: { card: prodamus.configured, stars: tg.configured } }));
+
+  app.post(
+    "/billing/checkout",
+    requireUser,
+    wrap(async (req, res) => {
+      const method = req.body?.method === "stars" ? "stars" : "card";
+      const pkg = packageById(req.body?.packageId);
+      if (!pkg) throw new ApiError(400, "Unknown packageId. See GET /billing/packages", { packages: PACKAGES });
+      if (method === "stars") {
+        const { orderNum, url } = await createStarsCheckout({ db, tg, user: req.user, pkg });
+        return res.json({ ok: true, method, orderId: orderNum, url, amount: pkg.priceStars, currency: "XTR", preliminary: true });
+      }
+      if (!prodamus.configured) throw notConfigured("Card");
+      const orderNum = createOrder(db, { user: req.user, pkg, provider: "prodamus", amount: pkg.priceRub, currency: "RUB" });
+      res.json({ ok: true, method, orderId: orderNum, url: prodamus.checkoutUrl({ user: req.user, pkg, orderNum }), amount: pkg.priceRub, currency: "RUB", preliminary: true });
+    }),
+  );
+
+  // Prodamus calls this after a payment. The Sign header is an HMAC of the body; the redirect to urlSuccess proves nothing.
+  const prodamusWebhook = wrap(async (req, res) => {
+    if (!prodamus.configured) throw notConfigured("Card");
+    const ev = prodamus.parseWebhook(req.body, req.get("sign"));
+    if (!ev.valid) throw new ApiError(400, "Invalid signature");
+    const order = ev.orderNum ? db.prepare("SELECT * FROM orders WHERE order_num = ? AND provider = 'prodamus'").get(ev.orderNum) : undefined;
+    if (!order) {
+      log.warn?.("prodamus webhook for unknown order", ev.orderNum);
+      return res.status(200).send("ignored: unknown order"); // 200 so that Prodamus stops retrying
+    }
+    if (ev.status === "success") {
+      creditOrder(db, order.order_num, { externalId: ev.externalId, paidAmount: ev.amount, paidCurrency: ev.currency });
+    } else if (ev.status === "order_canceled") closeOrder(db, order.order_num, "canceled");
+    else if (ev.status === "order_denied") closeOrder(db, order.order_num, "failed");
+    res.status(200).send("success");
   });
+  app.post("/billing/webhook/prodamus", prodamusWebhook);
+  app.post("/billing/webhook", prodamusWebhook);
+
+  app.post(
+    "/billing/telegram/link",
+    requireUser,
+    wrap(async (req, res) => res.json({ ok: true, ...(await createLinkCode({ db, tg, user: req.user })) })),
+  );
+
+  // Telegram bot webhook (set with: npm run telegram:webhook). Protected by the secret token header.
+  app.post(
+    "/telegram/webhook",
+    wrap(async (req, res) => {
+      if (!tg.configured) throw notConfigured("Telegram Stars");
+      if (!tg.verifySecret(req.get("x-telegram-bot-api-secret-token"))) throw new ApiError(401, "Bad secret token");
+      const out = await handleUpdate({ update: req.body ?? {}, db, tg, log });
+      res.json({ ok: true, ...out });
+    }),
+  );
 
   // manual top-up until payments exist: curl -H "X-Admin-Token: ..." -d '{"email":"..","amount":100000}'
   app.post("/admin/credit", (req, res, next) => {
@@ -291,6 +356,7 @@ export function createApp({ config, db, provider, emailSender, log = console }) 
   app.use((req, _res, next) => next(new ApiError(404, `No route ${req.method} ${req.path}`)));
   // eslint-disable-next-line no-unused-vars
   app.use((err, _req, res, _next) => {
+    if (err instanceof PaymentError) return res.status(err.status).json({ error: { message: err.message, code: err.code } });
     const status = err.status ?? (err.type === "entity.parse.failed" ? 400 : 500);
     if (status >= 500) log.error(err);
     res.status(status).json({ error: { message: status >= 500 && !err.status ? "Internal error" : err.message }, ...(err.extra ?? {}) });

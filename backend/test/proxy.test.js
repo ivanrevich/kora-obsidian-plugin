@@ -82,12 +82,12 @@ test("402 when the balance is used up; max_tokens is capped to what the balance 
   }
 });
 
-test("billing checkout is a documented stub; admin credit works only with ADMIN_TOKEN", async () => {
+test("billing checkout reports not-configured without keys; admin credit works only with ADMIN_TOKEN", async () => {
   const s = await startServer({ adminToken: "secret-admin" });
   try {
     const { token } = await signUp(s.call, "b@test.io", "dev-b");
     const co = await s.call("POST", "/billing/checkout", { packageId: "starter" }, token);
-    assert.equal(co.status, 501);
+    assert.equal(co.status, 503);
     assert.equal(co.body.error.code, "payments_not_configured");
     assert.equal((await s.call("POST", "/admin/credit", { email: "b@test.io", amount: 1000 })).status, 404);
     const ok = await s.call("POST", "/admin/credit", { email: "b@test.io", amount: 1000 }, undefined, { "X-Admin-Token": "secret-admin" });
