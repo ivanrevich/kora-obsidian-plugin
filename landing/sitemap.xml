@@ -2,4 +2,8 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 <url><loc>https://koramind.space/</loc><xhtml:link rel="alternate" hreflang="ru" href="https://koramind.space/"/><xhtml:link rel="alternate" hreflang="en" href="https://koramind.space/en/"/></url>
 <url><loc>https://koramind.space/en/</loc><xhtml:link rel="alternate" hreflang="ru" href="https://koramind.space/"/><xhtml:link rel="alternate" hreflang="en" href="https://koramind.space/en/"/></url>
+<url><loc>https://koramind.space/privacy/</loc><xhtml:link rel="alternate" hreflang="ru" href="https://koramind.space/privacy/"/><xhtml:link rel="alternate" hreflang="en" href="https://koramind.space/en/privacy/"/></url>
+<url><loc>https://koramind.space/en/privacy/</loc><xhtml:link rel="alternate" hreflang="ru" href="https://koramind.space/privacy/"/><xhtml:link rel="alternate" hreflang="en" href="https://koramind.space/en/privacy/"/></url>
+<url><loc>https://koramind.space/terms/</loc><xhtml:link rel="alternate" hreflang="ru" href="https://koramind.space/terms/"/><xhtml:link rel="alternate" hreflang="en" href="https://koramind.space/en/terms/"/></url>
+<url><loc>https://koramind.space/en/terms/</loc><xhtml:link rel="alternate" hreflang="ru" href="https://koramind.space/terms/"/><xhtml:link rel="alternate" hreflang="en" href="https://koramind.space/en/terms/"/></url>
 </urlset>
