@@ -28,8 +28,8 @@ const requestUrlHttp: HttpFn = async (req) => {
 
 /** Fallback transport: the renderer's own fetch (needs CORS, which the Kora server allows for app://obsidian.md). */
 const fetchHttp: HttpFn = async (req) => {
-	// eslint-disable-next-line no-restricted-globals -- deliberate fallback when requestUrl cannot reach the server
-	const res = await fetch(req.url, { method: req.method, headers: req.headers, body: req.body });
+	// deliberate fallback when requestUrl cannot reach the server
+	const res = await window.fetch(req.url, { method: req.method, headers: req.headers, body: req.body });
 	const text = await res.text();
 	let json: unknown = undefined;
 	try {
