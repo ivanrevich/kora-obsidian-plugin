@@ -7,9 +7,9 @@ import { AuthModal } from "./ui/authModal";
 import { KoraSettingTab } from "./ui/settingsTab";
 import { defaultData, DEFAULT_SETTINGS, type KoraData, type KoraSettings } from "./settings";
 import { getDeviceInfo } from "./device";
-import { BACKEND_URL, KoraBackend, type DeviceInfo } from "./api/backend";
+import { BACKEND_URL, RELAY_URL, KoraBackend, type DeviceInfo } from "./api/backend";
 import { AnthropicClient, GeminiClient, KoraClient, OpenAICompatibleClient, type ChatOptions, type ChatResult, type LlmClient } from "./llm/providers";
-import { describeError, HttpError, withFallback, type HttpFn } from "./llm/http";
+import { describeError, HttpError, withFallback, withRoutes, withTimeout, type HttpFn } from "./llm/http";
 import { formatTokens, type ChatMessage } from "./core/tokens";
 import { dueCards } from "./core/srs";
 import { setLanguage, t } from "./i18n";
@@ -42,7 +42,11 @@ const fetchHttp: HttpFn = async (req) => {
 };
 
 /** requestUrl first; if it cannot get any response, try fetch; if both fail the error carries both raw messages. */
-const obsidianHttp: HttpFn = withFallback(requestUrlHttp, fetchHttp);
+const longAiRequest = (req: { url: string }) => req.url.endsWith("/v1/chat/completions");
+const directHttp: HttpFn = withFallback(withTimeout(requestUrlHttp, 12_000, longAiRequest), withTimeout(fetchHttp, 12_000, longAiRequest));
+/** api.koramind.space first; if there is no network path to it, the same request goes through the Cloudflare relay (remembered for the session). */
+const routedHttp = withRoutes(directHttp, BACKEND_URL, [RELAY_URL]);
+const obsidianHttp: HttpFn = routedHttp;
 
 export default class KoraPlugin extends Plugin {
 	data: KoraData = defaultData();
@@ -277,8 +281,8 @@ export default class KoraPlugin extends Plugin {
 		const probe = async (name: string, http: HttpFn, url: string) => {
 			const t0 = Date.now();
 			try {
-				const r = await http({ url, method: "GET" });
-				return `${name} ${url}: HTTP ${r.status} (${Date.now() - t0} ms)`;
+				const r = await withTimeout(http, 15_000)({ url, method: "GET" });
+				return `${name} ${url}: HTTP ${r.status} ${r.text.slice(0, 40).replace(/\s+/g, " ")} (${Date.now() - t0} ms)`;
 			} catch (e) {
 				return `${name} ${url}: FAIL ${describeError(e)}`;
 			}
@@ -286,10 +290,12 @@ export default class KoraPlugin extends Plugin {
 		const lines = await Promise.all([
 			probe("requestUrl", requestUrlHttp, BACKEND_URL + "/health"),
 			probe("fetch", fetchHttp, BACKEND_URL + "/health"),
+			probe("requestUrl", requestUrlHttp, RELAY_URL + "/health"),
+			probe("fetch", fetchHttp, RELAY_URL + "/health"),
 			probe("requestUrl", requestUrlHttp, "https://koramind.space/"),
 			probe("requestUrl", requestUrlHttp, "https://example.com/"),
 		]);
-		return [`Kora ${this.manifest.version}`, `Platform: ${Platform.isMobile ? "mobile" : "desktop"}${Platform.isWin ? " windows" : Platform.isMacOS ? " mac" : Platform.isLinux ? " linux" : ""}`, ...lines].join("\n");
+		return [`Kora ${this.manifest.version}`, `route in use: ${routedHttp.active()}`, `Platform: ${Platform.isMobile ? "mobile" : "desktop"}${Platform.isWin ? " windows" : Platform.isMacOS ? " mac" : Platform.isLinux ? " linux" : ""}`, ...lines].join("\n");
 	}
 
 	openAuth(onDone?: () => void): void {

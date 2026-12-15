@@ -47,6 +47,9 @@ export interface TelegramLink {
 /** The one production Kora server. Not configurable: old saved addresses (e.g. a local test server) are ignored. */
 export const BACKEND_URL = "https://api.koramind.space";
 
+/** Fallback route to the same API through a Cloudflare Worker (relay/worker.js). Used only when the direct route has no network path. */
+export const RELAY_URL = "https://kora-tg-relay.plain-snowflake-12bb.workers.dev";
+
 /** Public legal pages (also linked from the README and the Obsidian catalog entry). */
 export const PRIVACY_URL = "https://koramind.space/privacy/";
 export const TERMS_URL = "https://koramind.space/terms/";

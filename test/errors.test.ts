@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { authErrorKey } from "../src/api/errors";
-import { HttpError, NetworkError, withFallback, type HttpFn } from "../src/llm/http";
+import { HttpError, NetworkError, withFallback, withRoutes, withTimeout, type HttpFn } from "../src/llm/http";
 import { DEFAULT_SETTINGS } from "../src/settings";
 import { BACKEND_URL } from "../src/api/backend";
 
@@ -44,4 +44,42 @@ test("backend auth errors map to keys", () => {
 test("the server address is fixed: not a setting, production URL", () => {
 	assert.equal(BACKEND_URL, "https://api.koramind.space");
 	assert.ok(!("backendUrl" in DEFAULT_SETTINGS));
+});
+
+test("withRoutes: direct first, relay on network failure, route remembered, non-JSON relay answers rejected", async () => {
+	const seen: string[] = [];
+	let directUp = false;
+	const http: HttpFn = async (req) => {
+		seen.push(req.url);
+		if (req.url.startsWith("https://direct")) {
+			if (!directUp) throw new Error("net::ERR_CONNECTION_TIMED_OUT");
+			return { status: 200, json: { via: "direct" }, text: "{}" };
+		}
+		return { status: 401, json: { error: { message: "Wrong email or password" } }, text: "{}" };
+	};
+	const routed = withRoutes(http, "https://direct", ["https://relay"]);
+	const r = await routed({ url: "https://direct/auth/login", method: "POST" });
+	assert.equal(r.status, 401, "the relay's real HTTP answers are returned as they are");
+	assert.deepEqual(seen, ["https://direct/auth/login", "https://relay/auth/login"]);
+	assert.equal(routed.active(), "https://relay");
+	seen.length = 0;
+	await routed({ url: "https://direct/health", method: "GET" });
+	assert.deepEqual(seen, ["https://relay/health"], "the working route is tried first afterwards");
+	// foreign URLs are untouched
+	await routed({ url: "https://other/x", method: "GET" });
+	assert.equal(seen.at(-1), "https://other/x");
+	// a relay that answers with a plain page is not an API answer
+	const bad = withRoutes(async (req) => {
+		if (req.url.startsWith("https://direct")) throw new Error("net::ERR_FAILED");
+		return { status: 200, json: undefined, text: "ok" };
+	}, "https://direct", ["https://relay"]);
+	await assert.rejects(bad({ url: "https://direct/auth/login", method: "POST" }), (e: unknown) => e instanceof NetworkError && e.details.includes("[https://relay]"));
+	void directUp;
+});
+
+test("withTimeout: a hanging request fails after the limit, skipped requests are left alone", async () => {
+	const hang: HttpFn = () => new Promise(() => undefined);
+	await assert.rejects(withTimeout(hang, 20)({ url: "https://x/health", method: "GET" }), /no response/);
+	const slow: HttpFn = () => new Promise((r) => setTimeout(() => r({ status: 200, json: {}, text: "{}" }), 60));
+	assert.equal((await withTimeout(slow, 20, () => true)({ url: "https://x/v1/chat/completions", method: "POST" })).status, 200);
 });
