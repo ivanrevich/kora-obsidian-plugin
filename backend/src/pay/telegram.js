@@ -80,15 +80,15 @@ export const telegramLinked = (db, userId) => !!db.prepare("SELECT 1 FROM telegr
 
 const HELP = "Kora Learning bot. Open the plugin settings or the Kora web page, press \"Link Telegram\" and follow the link to connect your account. Then use /buy to pay with Telegram Stars and /balance to see your tokens.";
 
-/** Handle one Telegram update. Throws only on internal errors (Telegram will then retry the delivery). */
+/**
+ * Handle one Telegram update. Throws only on internal errors (Telegram will then retry the delivery).
+ *
+ * Returns { ..., reply }, where reply is the single Bot API call this update needs ({ method, ...params }) or null.
+ * Nothing is sent from here: in reply mode "webhook" (default) the route returns the reply as the webhook response body
+ * and Telegram executes it (works when the server cannot reach Telegram); in mode "api" the route sends it with tg.call.
+ */
 export async function handleUpdate({ update, db, tg, log = console }) {
-  const say = async (chatId, text, extra = {}) => {
-    try {
-      await tg.call("sendMessage", { chat_id: chatId, text, ...extra });
-    } catch (e) {
-      log.error?.("telegram sendMessage failed", e.message);
-    }
-  };
+  const send = (chatId, text, extra = {}) => ({ method: "sendMessage", chat_id: chatId, text, ...extra });
   const accountOf = (tgUserId) => {
     const row = db.prepare("SELECT u.* FROM telegram_accounts t JOIN users u ON u.id = t.user_id WHERE t.tg_user_id = ?").get(String(tgUserId));
     return row ?? null;
@@ -102,8 +102,10 @@ export async function handleUpdate({ update, db, tg, log = console }) {
     if (!order || order.provider !== "telegram-stars") error = "Order not found. Please start the purchase again.";
     else if (order.status === "paid") error = "This order is already paid.";
     else if (q.currency !== "XTR" || Number(q.total_amount) !== Number(order.amount)) error = "The price changed. Please start the purchase again.";
-    await tg.call("answerPreCheckoutQuery", error ? { pre_checkout_query_id: q.id, ok: false, error_message: error } : { pre_checkout_query_id: q.id, ok: true });
-    return { handled: "pre_checkout", ok: !error };
+    const reply = error
+      ? { method: "answerPreCheckoutQuery", pre_checkout_query_id: q.id, ok: false, error_message: error }
+      : { method: "answerPreCheckoutQuery", pre_checkout_query_id: q.id, ok: true };
+    return { handled: "pre_checkout", ok: !error, reply };
   }
 
   // ---- successful payment: credit tokens (idempotent)
@@ -113,34 +115,25 @@ export async function handleUpdate({ update, db, tg, log = console }) {
     const order = getOrder(db, sp.invoice_payload);
     if (!order || order.provider !== "telegram-stars" || sp.currency !== "XTR" || Number(sp.total_amount) !== Number(order.amount)) {
       log.error?.("telegram payment does not match an order, needs manual review", sp.telegram_payment_charge_id);
-      await say(chatId, "We received your payment but could not match it to an order. Please contact support and quote this payment id: " + sp.telegram_payment_charge_id);
-      return { handled: "payment", credited: false, mismatch: true };
+      const reply = send(chatId, "We received your payment but could not match it to an order. Please contact support and quote this payment id: " + sp.telegram_payment_charge_id);
+      return { handled: "payment", credited: false, mismatch: true, reply };
     }
     const r = creditOrder(db, order.order_num, { externalId: sp.telegram_payment_charge_id, paidAmount: sp.total_amount, paidCurrency: "XTR" });
-    if (r.credited) await say(chatId, `Thank you! +${order.tokens.toLocaleString("en-US")} tokens. Balance: ${r.balance.toLocaleString("en-US")}.`);
-    return { handled: "payment", credited: r.credited };
+    const reply = r.credited ? send(chatId, "Thank you! +" + order.tokens.toLocaleString("en-US") + " tokens. Balance: " + r.balance.toLocaleString("en-US") + ".") : null;
+    return { handled: "payment", credited: r.credited, reply };
   }
 
-  // ---- callback buttons from /buy
+  // ---- callback buttons from /buy (answerCallbackQuery is skipped: only one method can be returned)
   if (update.callback_query) {
     const cq = update.callback_query;
     const m = /^buy:(\w+)$/.exec(cq.data ?? "");
-    await tg.call("answerCallbackQuery", { callback_query_id: cq.id }).catch(() => {});
+    const chatId = cq.message?.chat?.id ?? cq.from.id;
     const user = accountOf(cq.from.id);
     const pkg = m && packageById(m[1]);
-    if (!user) {
-      await say(cq.from.id, HELP);
-      return { handled: "callback", ok: false };
-    }
-    if (!pkg) return { handled: "callback", ok: false };
+    if (!user) return { handled: "callback", ok: false, reply: send(chatId, HELP) };
+    if (!pkg) return { handled: "callback", ok: false, reply: null };
     const orderNum = createOrder(db, { user, pkg, provider: "telegram-stars", amount: pkg.priceStars, currency: "XTR" });
-    try {
-      await tg.call("sendInvoice", { chat_id: cq.from.id, ...invoiceFields(pkg, orderNum) });
-    } catch (e) {
-      closeOrder(db, orderNum, "failed");
-      throw e;
-    }
-    return { handled: "callback", ok: true, orderNum };
+    return { handled: "callback", ok: true, orderNum, reply: { method: "sendInvoice", chat_id: chatId, ...invoiceFields(pkg, orderNum) } };
   }
 
   // ---- messages / commands
@@ -152,8 +145,7 @@ export async function handleUpdate({ update, db, tg, log = console }) {
     if (command === "/start" && arg) {
       const row = db.prepare("SELECT * FROM telegram_links WHERE code_hash = ? AND expires_at > ?").get(sha(arg), Date.now());
       if (!row) {
-        await say(chatId, "This link code is invalid or expired. Create a new one in the plugin settings.");
-        return { handled: "start", linked: false };
+        return { handled: "start", linked: false, reply: send(chatId, "This link code is invalid or expired. Create a new one in the plugin settings.") };
       }
       db.exec("BEGIN");
       try {
@@ -166,28 +158,25 @@ export async function handleUpdate({ update, db, tg, log = console }) {
         throw e;
       }
       const user = db.prepare("SELECT email FROM users WHERE id = ?").get(row.user_id);
-      await say(chatId, `Linked to ${user.email}. Use /buy to pay with Telegram Stars.`);
-      return { handled: "start", linked: true };
+      return { handled: "start", linked: true, reply: send(chatId, "Linked to " + user.email + ". Use /buy to pay with Telegram Stars.") };
     }
     if (command === "/start" || command === "/help") {
-      await say(chatId, HELP);
-      return { handled: "help" };
+      return { handled: "help", reply: send(chatId, HELP) };
     }
     const user = accountOf(msg.from.id);
     if (command === "/balance") {
-      await say(chatId, user ? `Balance: ${balanceOf(db, user.id).toLocaleString("en-US")} tokens (${user.email}).` : HELP);
-      return { handled: "balance" };
+      return { handled: "balance", reply: send(chatId, user ? "Balance: " + balanceOf(db, user.id).toLocaleString("en-US") + " tokens (" + user.email + ")." : HELP) };
     }
     if (command === "/buy") {
-      if (!user) {
-        await say(chatId, HELP);
-        return { handled: "buy", ok: false };
-      }
-      await say(chatId, "Choose a token package (preliminary prices):", {
-        reply_markup: { inline_keyboard: PACKAGES.map((p) => [{ text: `${p.tokens.toLocaleString("en-US")} tokens: ${p.priceStars} \u2B50`, callback_data: `buy:${p.id}` }]) },
-      });
-      return { handled: "buy", ok: true };
+      if (!user) return { handled: "buy", ok: false, reply: send(chatId, HELP) };
+      return {
+        handled: "buy",
+        ok: true,
+        reply: send(chatId, "Choose a token package (preliminary prices):", {
+          reply_markup: { inline_keyboard: PACKAGES.map((p) => [{ text: p.tokens.toLocaleString("en-US") + " tokens: " + p.priceStars + " \u2B50", callback_data: "buy:" + p.id }]) },
+        }),
+      };
     }
   }
-  return { handled: "ignored" };
+  return { handled: "ignored", reply: null };
 }

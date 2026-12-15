@@ -24,7 +24,7 @@ async function update(s, body, secret = "hook-secret") {
     headers: { "Content-Type": "application/json", ...(secret ? { "X-Telegram-Bot-Api-Secret-Token": secret } : {}) },
     body: JSON.stringify(body),
   });
-  return { status: res.status, body: await res.json().catch(() => ({})) };
+  return { status: res.status, type: res.headers.get("content-type") ?? "", body: await res.json().catch(() => ({})) };
 }
 const userId = (s, email) => s.db.prepare("SELECT id FROM users WHERE email = ?").get(email).id;
 
@@ -88,29 +88,38 @@ test("pre_checkout is validated and successful_payment credits exactly once", as
     const co = await s.call("POST", "/billing/checkout", { packageId: "starter", method: "stars" }, token);
     const from = { id: 777, first_name: "T" };
 
-    await update(s, { pre_checkout_query: { id: "q1", from, currency: "XTR", total_amount: 150, invoice_payload: co.body.orderId } });
-    assert.equal(tg.last("answerPreCheckoutQuery").params.ok, true);
-    await update(s, { pre_checkout_query: { id: "q2", from, currency: "XTR", total_amount: 1, invoice_payload: co.body.orderId } });
-    assert.equal(tg.last("answerPreCheckoutQuery").params.ok, false);
-    await update(s, { pre_checkout_query: { id: "q3", from, currency: "XTR", total_amount: 150, invoice_payload: "ko_nope" } });
-    assert.equal(tg.last("answerPreCheckoutQuery").params.ok, false);
+    const pc = (id, amount, payload) => update(s, { pre_checkout_query: { id, from, currency: "XTR", total_amount: amount, invoice_payload: payload } });
+    const a1 = await pc("q1", 150, co.body.orderId);
+    assert.deepEqual(a1.body, { method: "answerPreCheckoutQuery", pre_checkout_query_id: "q1", ok: true });
+    assert.match(a1.type, /application\/json/);
+    const a2 = await pc("q2", 1, co.body.orderId);
+    assert.equal(a2.body.method, "answerPreCheckoutQuery");
+    assert.equal(a2.body.ok, false);
+    const a3 = await pc("q3", 150, "ko_nope");
+    assert.equal(a3.body.method, "answerPreCheckoutQuery");
+    assert.equal(a3.body.ok, false);
 
     const paid = { message: { message_id: 1, from, chat: { id: 777 }, successful_payment: { currency: "XTR", total_amount: 150, invoice_payload: co.body.orderId, telegram_payment_charge_id: "chg_1", provider_payment_charge_id: "" } } };
     assert.equal(balanceOf(s.db, uid), 5000);
-    assert.equal((await update(s, paid)).body.credited, true);
+    const p1 = await update(s, paid);
+    assert.equal(p1.body.method, "sendMessage");
+    assert.equal(p1.body.chat_id, 777);
+    assert.match(p1.body.text, /205,000/);
     assert.equal(balanceOf(s.db, uid), 205_000);
-    assert.equal((await update(s, paid)).body.credited, false);
+    assert.deepEqual((await update(s, paid)).body, { ok: true }, "redelivered update: no second confirmation");
     assert.equal(balanceOf(s.db, uid), 205_000, "redelivered update does not double credit");
     assert.equal(s.db.prepare("SELECT external_id FROM orders WHERE order_num = ?").get(co.body.orderId).external_id, "chg_1");
-    assert.match(tg.last("sendMessage").params.text, /205,000/);
 
     // wrong amount / currency / unknown payload are never credited
     const co2 = await s.call("POST", "/billing/checkout", { packageId: "pro", method: "stars" }, token);
     const bad = (sp) => ({ message: { message_id: 2, from, chat: { id: 777 }, successful_payment: { telegram_payment_charge_id: "chg_x", ...sp } } });
-    assert.equal((await update(s, bad({ currency: "XTR", total_amount: 5, invoice_payload: co2.body.orderId }))).body.mismatch, true);
-    assert.equal((await update(s, bad({ currency: "USD", total_amount: 2000, invoice_payload: co2.body.orderId }))).body.mismatch, true);
-    assert.equal((await update(s, bad({ currency: "XTR", total_amount: 2000, invoice_payload: "ko_nope" }))).body.mismatch, true);
+    const m1 = await update(s, bad({ currency: "XTR", total_amount: 5, invoice_payload: co2.body.orderId }));
+    assert.equal(m1.body.method, "sendMessage");
+    assert.match(m1.body.text, /could not match/);
+    assert.equal((await update(s, bad({ currency: "USD", total_amount: 2000, invoice_payload: co2.body.orderId }))).body.method, "sendMessage");
+    assert.equal((await update(s, bad({ currency: "XTR", total_amount: 2000, invoice_payload: "ko_nope" }))).body.method, "sendMessage");
     assert.equal(balanceOf(s.db, uid), 205_000);
+    assert.deepEqual([...new Set(tg.calls.map((c) => c.method))], ["createInvoiceLink"], "webhook mode never calls the Bot API for updates");
   } finally {
     await s.close();
   }
@@ -134,33 +143,64 @@ test("account linking: one-time deep link code, then /buy sends an invoice for t
     await update(s, msg("/buy"));
     assert.equal(s.db.prepare("SELECT COUNT(*) AS n FROM orders").get().n, 0);
 
-    await update(s, msg("/start wrong-code"));
-    assert.match(tg.last("sendMessage").params.text, /invalid or expired/);
-    assert.equal((await update(s, msg("/start " + link.body.code))).body.linked, true);
-    assert.match(tg.last("sendMessage").params.text, /a@test\.io/);
+    const st0 = await update(s, msg("/start"));
+    assert.equal(st0.body.method, "sendMessage");
+    assert.equal(st0.body.chat_id, 4242);
+    assert.match(st0.body.text, /Link Telegram/);
+    assert.match((await update(s, msg("/help"))).body.text, /Link Telegram/);
+    assert.match((await update(s, msg("/start wrong-code"))).body.text, /invalid or expired/);
+    const linked = await update(s, msg("/start " + link.body.code));
+    assert.equal(linked.body.method, "sendMessage");
+    assert.match(linked.body.text, /Linked to a@test\.io/);
     assert.equal((await s.call("GET", "/account", undefined, a.token)).body.telegramLinked, true);
     // the code is single-use
-    assert.equal((await update(s, { message: { message_id: 2, from: { id: 999 }, chat: { id: 999 }, text: "/start " + link.body.code } })).body.linked, false);
+    assert.match((await update(s, { message: { message_id: 2, from: { id: 999 }, chat: { id: 999 }, text: "/start " + link.body.code } })).body.text, /invalid or expired/);
 
-    await update(s, msg("/balance"));
-    assert.match(tg.last("sendMessage").params.text, /5,000/);
-    await update(s, msg("/buy"));
-    const kb = tg.last("sendMessage").params.reply_markup.inline_keyboard;
+    assert.match((await update(s, msg("/balance"))).body.text, /5,000/);
+    const buy = await update(s, msg("/buy"));
+    assert.equal(buy.body.method, "sendMessage");
+    const kb = buy.body.reply_markup.inline_keyboard;
     assert.equal(kb.length, 3);
     assert.equal(kb[0][0].callback_data, "buy:starter");
 
-    await update(s, { callback_query: { id: "cb1", from, data: "buy:student" } });
-    const inv = tg.last("sendInvoice");
-    assert.equal(inv.params.chat_id, 4242);
-    assert.equal(inv.params.currency, "XTR");
-    const order = s.db.prepare("SELECT * FROM orders WHERE order_num = ?").get(inv.params.payload);
+    const cb = await update(s, { callback_query: { id: "cb1", from, message: { message_id: 5, chat: { id: 4242 } }, data: "buy:student" } });
+    const inv = cb.body;
+    assert.equal(inv.method, "sendInvoice");
+    assert.equal(inv.chat_id, 4242);
+    assert.equal(inv.currency, "XTR");
+    assert.equal(inv.provider_token, "");
+    const order = s.db.prepare("SELECT * FROM orders WHERE order_num = ?").get(inv.payload);
     assert.equal(order.user_id, userId(s, "a@test.io"), "credited to the linked account, not to b");
 
     await update(s, { message: { message_id: 3, from, chat: { id: 4242 }, successful_payment: { currency: "XTR", total_amount: 550, invoice_payload: order.order_num, telegram_payment_charge_id: "chg_2" } } });
     assert.equal(balanceOf(s.db, userId(s, "a@test.io")), 1_005_000);
     assert.equal(balanceOf(s.db, userId(s, "b@test.io")), 5000);
     assert.equal(b.balance, 5000);
+    assert.deepEqual((await update(s, msg("hello"))).body, { ok: true }, "unhandled text: empty ok");
+    assert.equal(tg.calls.length, 0, "webhook mode never calls the Bot API");
   } finally {
     await s.close();
   }
+});
+
+test("reply mode api: the bot answers with direct Bot API calls and the response is {ok}", async () => {
+  const tg = fakeTelegram();
+  const s = await startServer({ telegram: { ...telegram, replyMode: "api" } }, { telegramFetch: tg.fn });
+  try {
+    const from = { id: 555 };
+    const r = await update(s, { message: { message_id: 1, from, chat: { id: 555 }, text: "/start" } });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.ok, true);
+    assert.equal(r.body.method, undefined);
+    assert.equal(tg.last("sendMessage").params.chat_id, 555);
+  } finally {
+    await s.close();
+  }
+});
+
+test("TELEGRAM_REPLY_MODE defaults to webhook", async () => {
+  const { configFromEnv } = await import("../src/config.js");
+  assert.equal(configFromEnv({}).telegram.replyMode, "webhook");
+  assert.equal(configFromEnv({ TELEGRAM_REPLY_MODE: "API" }).telegram.replyMode, "api");
+  assert.equal(configFromEnv({ TELEGRAM_REPLY_MODE: "webhook" }).telegram.replyMode, "webhook");
 });

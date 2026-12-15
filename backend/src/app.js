@@ -330,13 +330,30 @@ export function createApp({ config, db, provider, emailSender, log = console, te
   );
 
   // Telegram bot webhook (set with: npm run telegram:webhook). Protected by the secret token header.
+  // In reply mode "webhook" the response body is the bot's answer ({ method, ...params }), executed by Telegram.
   app.post(
     "/telegram/webhook",
     wrap(async (req, res) => {
       if (!tg.configured) throw notConfigured("Telegram Stars");
       if (!tg.verifySecret(req.get("x-telegram-bot-api-secret-token"))) throw new ApiError(401, "Bad secret token");
-      const out = await handleUpdate({ update: req.body ?? {}, db, tg, log });
-      res.json({ ok: true, ...out });
+      const { reply, ...out } = await handleUpdate({ update: req.body ?? {}, db, tg, log });
+      if (config.telegram?.replyMode === "api") {
+        // Legacy: call the Bot API directly (needs outbound access to Telegram or the relay).
+        if (reply) {
+          const { method, ...params } = reply;
+          try {
+            await tg.call(method, params);
+          } catch (e) {
+            if (method === "sendInvoice" && out.orderNum) closeOrder(db, out.orderNum, "failed");
+            if (method !== "sendMessage") throw e;
+            log.error?.("telegram sendMessage failed", e.message);
+          }
+        }
+        return res.json({ ok: true, ...out });
+      }
+      // Default: answer inside the webhook response; Telegram executes the single method in the JSON body.
+      res.type("application/json");
+      return res.status(200).send(JSON.stringify(reply ?? { ok: true }));
     }),
   );
 

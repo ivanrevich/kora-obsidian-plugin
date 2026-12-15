@@ -55,6 +55,8 @@ export function configFromEnv(env = process.env) {
       webhookSecret: env.TELEGRAM_WEBHOOK_SECRET || "",
       // Optional Bot API proxy base (e.g. a Cloudflare Worker URL); trailing slashes are stripped
       apiBase: (env.TELEGRAM_API_BASE || "").trim().replace(/\/+$/, "") || "https://api.telegram.org",
+      // How the bot answers updates: "webhook" = reply in the webhook HTTP response (default), "api" = direct Bot API calls
+      replyMode: (env.TELEGRAM_REPLY_MODE || "").trim().toLowerCase() === "api" ? "api" : "webhook",
     },
   };
 }
