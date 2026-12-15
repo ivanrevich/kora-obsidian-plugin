@@ -1,9 +1,9 @@
 {
 	"id": "kora-learning",
 	"name": "Kora Learning",
-	"version": "0.3.4",
+	"version": "0.3.5",
 	"minAppVersion": "1.5.0",
-	"description": "Get to the heart of it: an AI study box under your note that teaches step by step, asks questions on your own text, checks your answers and schedules spaced repetition. Free with your own API key.",
+	"description": "An AI study box right under your note: it teaches step by step, quizzes you on your own notes and trains you to ask better questions.",
 	"author": "Ivan Revich",
 	"authorUrl": "https://github.com/ivanrevich",
 	"fundingUrl": "https://koramind.space",

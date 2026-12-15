@@ -158,8 +158,18 @@ export class KoraBox {
 		const s = this.plugin.cfg;
 		if (guessFirst) {
 			await this.withAi(async () => {
-				const res = await this.plugin.chat(pretestMessages(plan, index, noteContext(this.noteText()), s.language), { maxTokens: 500, json: true });
-				this.state = { kind: "pretest", plan, index, q: parsePretest(res.text) };
+				let res;
+				let lastErr: unknown;
+				for (let attempt = 0; attempt < 2; attempt++) {
+					try {
+						res = await this.plugin.chat(pretestMessages(plan, index, noteContext(this.noteText()), s.language), { maxTokens: 500, json: true });
+						this.state = { kind: "pretest", plan, index, q: parsePretest(res.text) };
+						return;
+					} catch (e) {
+						lastErr = e;
+					}
+				}
+				throw lastErr;
 			});
 			return;
 		}
@@ -500,7 +510,8 @@ export class KoraBox {
 						const next = q.type === "multiple" ? (input.checked ? [...sel, j] : sel.filter((x) => x !== j)) : [j];
 						st.responses[i] = { kind: "options", selected: next };
 					};
-					label.createSpan({ text: opt });
+					const optText = label.createSpan({ cls: "kora-opt-text" });
+					this.renderMarkdown(optText, opt);
 					if (st.checked && q.correct?.includes(j)) label.addClass("is-answer");
 				});
 			} else {
@@ -608,7 +619,8 @@ export class KoraBox {
 				const input = label.createEl("input", { attr: { type: "radio", name: "kora-guess" } });
 				input.checked = st.guess?.kind === "option" && st.guess.index === j;
 				input.onchange = () => (st.guess = { kind: "option", index: j });
-				label.createSpan({ text: opt });
+				const optText = label.createSpan({ cls: "kora-opt-text" });
+				this.renderMarkdown(optText, opt);
 			});
 		} else {
 			const ta = card.createEl("textarea", { cls: "kora-answer", attr: { rows: "2", placeholder: t("yourGuess") } });

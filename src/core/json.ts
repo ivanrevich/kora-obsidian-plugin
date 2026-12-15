@@ -1,11 +1,13 @@
-/** Extract the first JSON value from an LLM reply (handles ```json fences and prose around it). */
+/** Extract the first JSON value from an LLM reply (handles ```json fences, prose, and common trailing-comma issues). */
 export function extractJson<T = unknown>(text: string): T {
 	const fence = /```(?:json)?\s*([\s\S]*?)```/i.exec(text);
 	const candidates: string[] = [];
 	if (fence?.[1]) candidates.push(fence[1]);
 	candidates.push(text);
 	for (const c of candidates) {
-		const trimmed = c.trim();
+		let trimmed = c.trim();
+		// light repair: remove trailing commas before } or ]
+		trimmed = trimmed.replace(/,\s*([}\]])/g, "$1");
 		try {
 			return JSON.parse(trimmed) as T;
 		} catch {
@@ -16,8 +18,9 @@ export function extractJson<T = unknown>(text: string): T {
 			const close = open === "[" ? "]" : "}";
 			const end = trimmed.lastIndexOf(close);
 			if (end > start) {
+				let slice = trimmed.slice(start, end + 1).replace(/,\s*([}\]])/g, "$1");
 				try {
-					return JSON.parse(trimmed.slice(start, end + 1)) as T;
+					return JSON.parse(slice) as T;
 				} catch {
 					/* next candidate */
 				}
