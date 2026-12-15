@@ -1,0 +1,36 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+const bool = (v, d = false) => (v === undefined || v === "" ? d : /^(1|true|yes|on)$/i.test(v));
+const int = (v, d) => {
+  const n = parseInt(v ?? "", 10);
+  return Number.isFinite(n) ? n : d;
+};
+
+export function loadModels(file) {
+  const path = resolve(file || "./models.json");
+  const json = JSON.parse(readFileSync(path, "utf8"));
+  if (!json.models || !json.models[json.default]) throw new Error(`models file ${path}: "default" must name a model`);
+  return json;
+}
+
+/** Build config from environment variables (see .env.example). */
+export function configFromEnv(env = process.env) {
+  return {
+    port: int(env.PORT, 8787),
+    publicUrl: env.PUBLIC_URL || `http://localhost:${int(env.PORT, 8787)}`,
+    dbPath: env.DB_PATH || "./data/kora.db",
+    freeTokens: int(env.FREE_TOKENS, 5000),
+    freeGrantsPerDevice: int(env.FREE_GRANTS_PER_DEVICE, 1),
+    provider: env.PROVIDER || "mock",
+    upstreamBaseUrl: env.UPSTREAM_BASE_URL || "https://api.deepseek.com/v1",
+    upstreamApiKey: env.UPSTREAM_API_KEY || "",
+    models: loadModels(env.MODELS_FILE),
+    maxOutputTokens: int(env.MAX_OUTPUT_TOKENS, 4000),
+    emailTransport: env.EMAIL_TRANSPORT || "console",
+    devExposeCodes: bool(env.DEV_EXPOSE_CODES, false),
+    devicePepper: env.DEVICE_PEPPER || "dev-pepper",
+    adminToken: env.ADMIN_TOKEN || "",
+    sessionDays: int(env.SESSION_DAYS, 60),
+  };
+}

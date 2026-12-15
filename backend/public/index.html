@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Kora — аккаунт</title>
+<style>
+  :root { color-scheme: light dark; --fg: #111; --bg: #fff; --muted: #777; --line: #ddd; }
+  @media (prefers-color-scheme: dark) { :root { --fg: #eee; --bg: #161616; --muted: #999; --line: #333; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 -apple-system, "Segoe UI", Inter, sans-serif; color: var(--fg); background: var(--bg); }
+  main { max-width: 420px; margin: 8vh auto; padding: 0 20px; }
+  h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: .02em; }
+  p.muted { color: var(--muted); font-size: 13px; margin-top: 0; }
+  label { display: block; margin: 12px 0 4px; font-size: 13px; color: var(--muted); }
+  input { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); font: inherit; }
+  button { margin-top: 14px; padding: 9px 14px; border: 1px solid var(--fg); border-radius: 6px; background: var(--fg); color: var(--bg); font: inherit; cursor: pointer; }
+  button.ghost { background: none; color: var(--fg); border-color: var(--line); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin-top: 16px; }
+  .msg { margin-top: 12px; padding: 8px 10px; border-left: 2px solid var(--fg); font-size: 14px; }
+  .hidden { display: none; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td, th { text-align: left; padding: 4px 2px; border-bottom: 1px solid var(--line); }
+  .big { font-size: 28px; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Kora</h1>
+  <p class="muted">Аккаунт для плагина Kora Learning в Obsidian. Первые 5000 токенов бесплатно (один раз на устройство), дальше платно. Можно не регистрироваться и указать свой API-ключ в настройках плагина.</p>
+
+  <section id="auth">
+    <div class="row">
+      <button id="tab-login">Вход</button>
+      <button id="tab-register" class="ghost">Регистрация</button>
+    </div>
+    <form id="form-cred">
+      <label>Email</label><input id="email" type="email" required autocomplete="email" />
+      <label>Пароль (минимум 8 символов)</label><input id="password" type="password" required minlength="8" autocomplete="current-password" />
+      <button type="submit" id="submit">Войти</button>
+    </form>
+    <form id="form-code" class="hidden">
+      <label>Код из письма</label><input id="code" inputmode="numeric" maxlength="6" required />
+      <div class="row"><button type="submit">Подтвердить</button><button type="button" class="ghost" id="resend">Отправить ещё раз</button></div>
+    </form>
+  </section>
+
+  <section id="account" class="hidden">
+    <div class="card">
+      <div class="muted" id="acc-email"></div>
+      <div class="big" id="acc-balance"></div>
+      <div class="muted">токенов на балансе</div>
+    </div>
+    <div class="card" id="buy">
+      <b>Купить токены</b>
+      <p class="muted">Оплата пока не подключена (TODO). Пакеты:</p>
+      <div id="packages"></div>
+    </div>
+    <div class="card">
+      <b>Последние запросы</b>
+      <table><thead><tr><th>Модель</th><th>Вход</th><th>Выход</th><th>Списано</th></tr></thead><tbody id="usage"></tbody></table>
+    </div>
+    <button class="ghost" id="logout">Выйти</button>
+  </section>
+
+  <div id="msg" class="msg hidden"></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let mode = "login";
+const deviceId = localStorage.getItem("kora-web-device") || (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
+localStorage.setItem("kora-web-device", deviceId);
+
+function show(text) { const m = $("msg"); m.textContent = text; m.classList.toggle("hidden", !text); }
+async function api(path, body, token) {
+  const res = await fetch(path, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) { const e = new Error(json?.error?.message || "HTTP " + res.status); e.body = json; throw e; }
+  return json;
+}
+function setMode(m) {
+  mode = m;
+  $("tab-login").className = m === "login" ? "" : "ghost";
+  $("tab-register").className = m === "register" ? "" : "ghost";
+  $("submit").textContent = m === "login" ? "Войти" : "Создать аккаунт";
+}
+$("tab-login").onclick = () => setMode("login");
+$("tab-register").onclick = () => setMode("register");
+
+function askCode(extra) {
+  $("form-cred").classList.add("hidden"); $("form-code").classList.remove("hidden");
+  show("Мы отправили код на " + $("email").value + (extra && extra.devCode ? " (dev: " + extra.devCode + ")" : ""));
+}
+$("form-cred").onsubmit = async (e) => {
+  e.preventDefault(); show("");
+  const email = $("email").value, password = $("password").value;
+  try {
+    if (mode === "register") askCode(await api("/auth/register", { email, password, deviceId }));
+    else done(await api("/auth/login", { email, password, deviceId }));
+  } catch (err) { if (err.body && err.body.needsVerification) askCode(err.body); show(err.message); }
+};
+$("form-code").onsubmit = async (e) => {
+  e.preventDefault();
+  try { done(await api("/auth/verify", { email: $("email").value, code: $("code").value, deviceId })); } catch (err) { show(err.message); }
+};
+$("resend").onclick = async () => { try { askCode(await api("/auth/resend", { email: $("email").value })); } catch (err) { show(err.message); } };
+
+function done(r) { localStorage.setItem("kora-token", r.token); show(r.freeGranted ? "Начислено " + r.freeGranted + " бесплатных токенов" : ""); load(); }
+async function load() {
+  const token = localStorage.getItem("kora-token");
+  if (!token) return;
+  try {
+    const a = await api("/account", null, token);
+    $("auth").classList.add("hidden"); $("account").classList.remove("hidden");
+    $("acc-email").textContent = a.email; $("acc-balance").textContent = a.balance.toLocaleString("ru-RU");
+    $("packages").innerHTML = a.packages.map((p) => "<div class='row' style='justify-content:space-between'><span>" + p.tokens.toLocaleString("ru-RU") + " токенов</span><span>$" + p.priceUsd + "</span></div>").join("");
+    $("usage").innerHTML = a.usage.map((u) => "<tr><td>" + u.model + "</td><td>" + u.input_tokens + "</td><td>" + u.output_tokens + (u.estimated ? "*" : "") + "</td><td>" + u.charged + "</td></tr>").join("") || "<tr><td colspan=4 class=muted>пока пусто</td></tr>";
+  } catch (err) { localStorage.removeItem("kora-token"); show(err.message); }
+}
+$("logout").onclick = async () => { const t = localStorage.getItem("kora-token"); localStorage.removeItem("kora-token"); try { await api("/auth/logout", {}, t); } catch {} location.reload(); };
+load();
+</script>
+</body>
+</html>

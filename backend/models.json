@@ -1,0 +1,18 @@
+{
+  "_comment": "Billing multipliers per model, relative to the default model. charged = ceil(input*in + output*out). 'upstream' is the model id sent to the provider.",
+  "default": "kora-default",
+  "models": {
+    "kora-default": {
+      "upstream": "deepseek-chat",
+      "in": 1,
+      "out": 1,
+      "label": "Kora default (DeepSeek V3)"
+    },
+    "kora-reasoner": {
+      "upstream": "deepseek-reasoner",
+      "in": 2,
+      "out": 4,
+      "label": "Kora reasoning (DeepSeek R1)"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "kora-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Kora Learning backend: accounts (email + code + password), device-bound free tokens, token ledger and AI proxy.",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/index.js",
+    "dev": "node --watch --env-file-if-exists=.env src/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
