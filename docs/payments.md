@@ -60,6 +60,7 @@ Telegram ──POST /telegram/webhook (X-Telegram-Bot-Api-Secret-Token)──►
 | `TELEGRAM_BOT_TOKEN` | токен бота | @BotFather |
 | `TELEGRAM_BOT_USERNAME` | имя бота без `@`: **`kora_edu_bot`** (https://t.me/kora_edu_bot) | @BotFather |
 | `TELEGRAM_WEBHOOK_SECRET` | любая длинная случайная строка (символы `A-Za-z0-9_-`) | сгенерируйте сами, например `openssl rand -hex 32` |
+| `TELEGRAM_API_BASE` | необязательный адрес прокси Bot API, например URL Cloudflare Worker (`https://<name>.<account>.workers.dev`), который пересылает `/bot<token>/<method>` на `api.telegram.org`. Нужен, если сервер в РФ, где `api.telegram.org` недоступен. Пусто = `https://api.telegram.org`. Используется и бэкендом, и `npm run telegram:webhook` | — |
 | `ADMIN_TOKEN` | ручные начисления и возвраты | сгенерируйте сами |
 | `DEV_EXPOSE_CODES` | **`false`** в продакшене | — |
 | `DEVICE_PEPPER` | длинная случайная строка | сгенерируйте сами |

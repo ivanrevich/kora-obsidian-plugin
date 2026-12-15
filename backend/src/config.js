@@ -53,6 +53,8 @@ export function configFromEnv(env = process.env) {
       botToken: env.TELEGRAM_BOT_TOKEN || "",
       botUsername: (env.TELEGRAM_BOT_USERNAME || "").replace(/^@/, ""),
       webhookSecret: env.TELEGRAM_WEBHOOK_SECRET || "",
+      // Optional Bot API proxy base (e.g. a Cloudflare Worker URL); trailing slashes are stripped
+      apiBase: (env.TELEGRAM_API_BASE || "").trim().replace(/\/+$/, "") || "https://api.telegram.org",
     },
   };
 }

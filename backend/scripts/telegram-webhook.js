@@ -4,14 +4,16 @@
 //   npm run telegram:webhook -- info    -> getWebhookInfo
 //   npm run telegram:webhook -- delete  -> deleteWebhook
 // Reads TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET and PUBLIC_URL from the environment (or .env). Never prints the token.
+// Optional TELEGRAM_API_BASE: Bot API proxy base (default https://api.telegram.org).
 const { TELEGRAM_BOT_TOKEN: token, TELEGRAM_WEBHOOK_SECRET: secret, PUBLIC_URL: publicUrl } = process.env;
+const apiBase = (process.env.TELEGRAM_API_BASE || "").trim().replace(/\/+$/, "") || "https://api.telegram.org";
 const action = process.argv[2] ?? "set";
 if (!token) {
   console.error("TELEGRAM_BOT_TOKEN is not set");
   process.exit(1);
 }
 const call = async (method, body) => {
-  const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) });
+  const res = await fetch(`${apiBase}/bot${token}/${method}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) });
   return res.json();
 };
 let out;

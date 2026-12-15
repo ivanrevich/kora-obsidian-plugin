@@ -19,10 +19,11 @@ export function createTelegram(config, fetchFn = globalThis.fetch) {
   const c = config.telegram ?? {};
   const configured = !!(c.botToken && c.webhookSecret);
   let username = c.botUsername || "";
+  const apiBase = (c.apiBase || "https://api.telegram.org").replace(/\/+$/, "");
 
   async function call(method, params = {}) {
     if (!c.botToken) throw notConfigured("Telegram Stars");
-    const res = await fetchFn(`https://api.telegram.org/bot${c.botToken}/${method}`, {
+    const res = await fetchFn(`${apiBase}/bot${c.botToken}/${method}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(params),
