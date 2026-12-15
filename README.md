@@ -1,79 +1,109 @@
-# Kora Learning for Obsidian
+<p align="center">
+  <img src="assets/logo.svg" alt="Kora logo: a white brain with a thick black outline and two eyes" width="128" height="128">
+</p>
 
-Learn inside your notes. Kora puts a small AI box **right under the last line of the note you are editing**: it writes theory step by step, asks questions of several types and checks your answers, makes a summary of the note, explains a selected fragment and schedules spaced-repetition reviews. Everything you accept is inserted into the note as plain Markdown.
+<h1 align="center">Kora Learning</h1>
 
-It is part of [Kora](https://koramind.space), an AI learning app. This plugin is its first "branch" inside Obsidian.
+<p align="center"><b>Get to the heart of it.</b><br><i>Докопайся до сути.</i></p>
 
-![Kora box under the last line of a note](docs/images/box-home.png)
+<p align="center">
+  <a href="https://koramind.space">Website</a> ·
+  <a href="https://github.com/ivanrevich/kora-obsidian-plugin/releases/latest">Latest release</a> ·
+  <a href="https://koramind.space/privacy/">Privacy</a> ·
+  <a href="#русский">По-русски</a>
+</p>
 
-| Step-by-step plan | Quiz with answer checking | Dark theme |
-|---|---|---|
-| ![plan](docs/images/box-plan.png) | ![quiz](docs/images/box-quiz.png) | ![dark](docs/images/box-quiz-dark.png) |
+Kora is an AI study box that sits **right under the last line of the note you are editing**. It teaches a topic step by step, quizzes you on your own notes and checks your answers, and trains the most important skill in learning: **asking good questions**. Everything you accept lands in the note as plain Markdown.
 
-| Guess first | Answer + feedback, then the step | Ask your own question |
-|---|---|---|
-| ![guess](docs/images/guess-first.png) | ![guess result](docs/images/guess-first-result.png) | ![own questions](docs/images/own-questions.png) |
+Built for students before an exam: open a lecture note, press **Questions**, and find out what you actually know.
 
-*(Screenshots are from a local run with the backend's offline mock provider, so the texts are placeholders.)*
+<p align="center">
+  <img src="assets/screenshots/desktop-en-01-ask.png" alt="Kora box under a note: a question about the chain rule is answered with rendered formulas" width="860">
+</p>
 
-## Disclosures
+## Screenshots
 
-Please read this before installing. These are required by the [Obsidian developer policies](https://docs.obsidian.md/Developer+policies).
+**Desktop**
 
-- **Payment is required for full access (Optional payments).** You can use the plugin for free with **your own API key** of any supported provider. If you use a **Kora account** instead, the first **5000 tokens are free**; after that Kora access is paid. Payment (card, Russian and foreign, or Telegram Stars) is implemented but not switched on yet, see [docs/payments.md](docs/payments.md). Legal: [Privacy policy](https://koramind.space/privacy/) ([source](landing/privacy/index.html)) · [Public offer / terms](https://koramind.space/terms/) ([source](landing/terms/index.html)).
-- **Account required for Kora access only.** A Kora account (email, confirmation code, password) is needed only for the Kora access mode. With your own API key no account is needed.
-- **Network use.** The plugin sends the text of the current note (trimmed to about 12 000 characters), your request and, for "Explain", the selected fragment to:
-  - **your own key mode:** the AI provider you configured (OpenAI-compatible endpoint, Anthropic or Google Gemini), directly from Obsidian;
-  - **Kora account mode:** the Kora server https://api.koramind.space (fixed, not a setting), which forwards the request to its AI provider and counts tokens.
-  Nothing is sent until you press a button in the Kora box or run a Kora command.
-- **Device identification (Kora mode only).** To allow only one free start per device, the plugin sends a random installation ID and, on desktop, a SHA-256 hash of the device's host name, OS user name, CPU model and platform. The raw values never leave your device. No other telemetry, no ads, no tracking.
-- **Local storage.** Settings, your API key, the Kora session token, study plans, review cards and progress are stored in this vault's plugin data file (`<vault>/<config folder>/plugins/kora-learning/data.json`) in plain text. Do not publish that file.
-- **Closed source:** none. The plugin and the reference backend are MIT-licensed and fully in this repository.
+| Questions with answer checking | Plan and theory |
+|---|---|
+| <img src="assets/screenshots/desktop-en-02-questions.png" alt="Quiz with checked answers and feedback"> | <img src="assets/screenshots/desktop-en-03-plan.png" alt="A study plan generated for a topic"> |
+| **Guess first** | **Feedback on your guess, then the step** |
+| <img src="assets/screenshots/desktop-en-04-guess-first.png" alt="Guess first: a prediction question before the theory step"> | <img src="assets/screenshots/desktop-en-05-guess-result.png" alt="The right answer and the guess inserted as a callout"> |
+| **Ask your own question** | **Spaced repetition** |
+| <img src="assets/screenshots/desktop-en-06-own-question.png" alt="Your own questions rated for depth, precision and relevance"> | <img src="assets/screenshots/desktop-en-07-review.png" alt="Review card with Again, Hard, Good and Easy"> |
 
-## Features
+**Mobile**
 
-- **Inline AI box, not a sidebar.** A CodeMirror 6 block widget placed after the last line of the note, in Live Preview and Source mode. Black-and-white, uses your theme's colors.
-- **Plan & theory step by step.** Type a topic (or use the note title), get a plan, insert it, then generate each step with "Next step". The note so far is used as context, so steps build on each other.
-- **Questions of six types:** single choice, multiple choice (partial credit), true/false, numeric (with tolerance), short answer (with accepted variants) and open answer (graded by the AI with feedback). Answers are checked in the box; the set can be inserted into the note as callouts with collapsible answers.
-- **Guess first (pretesting).** Before each theory step the AI asks a prediction question. You guess (free text or an option), then see the right answer, a short explanation and feedback on your guess, followed by the step. The guess and the answer are inserted into the note as a callout together with the step. On by default; toggle in settings, or use the "Guess first" button when it is off.
-- **Ask your own question (question generation).** The AI picks a key fragment of the note (or uses your selection); you write 1–3 questions about it. Each question is rated for depth, precision and relevance (1–5) with a score out of 10, a comment and a stronger version, plus 2–3 strong example questions. Insert the result as a callout and send the good questions (score 7+) and the examples to spaced repetition.
-- **Spaced repetition.** Add questions to review; intervals grow 1 → 2 → 4 → 8 days (Kora style), with Again / Hard / Good / Easy. Review this note or all notes.
-- **Summary** of the note and **Explain selection**, **Ask** a free question with the note as context.
-- **Progress:** step n/m of the plan, questions answered and % correct per note, cards due in the status bar.
-- **Honest token counting:** the provider's own usage numbers (input + output) are used whenever the API returns them; otherwise the plugin estimates and marks the numbers as estimated. In Kora mode each model has a published multiplier (`GET /v1/models`).
-- English and Russian interface.
+<table>
+  <tr>
+    <td><img src="assets/screenshots/mobile-en-01-ask.png" alt="Mobile: asking a question" width="220"></td>
+    <td><img src="assets/screenshots/mobile-en-02-questions.png" alt="Mobile: checked quiz" width="220"></td>
+    <td><img src="assets/screenshots/mobile-en-03-guess.png" alt="Mobile: guess first" width="220"></td>
+    <td><img src="assets/screenshots/mobile-en-04-review.png" alt="Mobile: review card" width="220"></td>
+  </tr>
+</table>
+
+*Screenshots show real AI answers in the plugin, with the DeepSeek model and an own API key.*
+
+## What it does
+
+- **Inline box under the note.** Not a sidebar: the panel appears after the last line in editing mode and uses your theme's colors. Open or close it from the status bar, the ribbon icon or the command palette.
+- **Plan and theory, step by step.** Type a topic (or use the note title), get a plan, insert it, then press **Next step** to generate the theory one piece at a time. Each step builds on what is already in the note.
+- **Guess first.** Before each theory step Kora asks a prediction question. You guess, then see the right answer, a short explanation and feedback on your guess. Even a wrong guess helps you remember. Can be switched off in settings.
+- **Questions of six types:** single choice, multiple choice, true/false, numeric, short answer and open answer graded by the AI with feedback. Answers are checked right in the box, and the set can be inserted into the note as collapsible callouts.
+- **Ask your own question.** Kora picks a key fragment of your note, you write 1–3 questions about it, and each one is rated for depth, precision and relevance, with a stronger version and examples of good questions.
+- **Spaced repetition.** Send questions to review; intervals grow 1 → 2 → 4 → 8 days with Again / Hard / Good / Easy. Review one note or all notes, and see the number of due cards in the status bar.
+- **Summary, Explain selection, free questions** about the note, and **progress** per note (steps done, answers, % correct).
+- **Honest token counting:** it uses the provider's own usage numbers when available and marks estimates as estimates.
+- Interface in **English and Russian**. Works on desktop and mobile.
+
+## Install
+
+1. **Community plugins (recommended).** In Obsidian open **Settings → Community plugins → Browse**, search for **Kora Learning**, then **Install** and **Enable**. If it does not show up yet, use one of the options below.
+2. **From the website.** Download an installer or the zip at [koramind.space](https://koramind.space/#install) and follow the steps there.
+3. **BRAT.** Install the BRAT plugin, choose *Add beta plugin* and enter `ivanrevich/kora-obsidian-plugin`.
+4. **Manually.** Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/ivanrevich/kora-obsidian-plugin/releases/latest), put them into `<your vault>/.obsidian/plugins/kora-learning/`, restart Obsidian and enable the plugin in **Settings → Community plugins**.
+
+Requires Obsidian 1.5.0 or newer.
 
 ## Getting started
 
-1. Install the plugin (Community plugins once published, or manually: copy `main.js`, `manifest.json`, `styles.css` from the [latest release](../../releases/latest) to `<vault>/.obsidian/plugins/kora-learning/` and enable it).
-2. Open **Settings → Kora Learning** and choose an access mode:
-   - **Own API key:** pick a preset (OpenAI, DeepSeek, OpenRouter, Groq, Ollama, Anthropic, Gemini), paste your key. See [docs/own-api-key.md](docs/own-api-key.md).
-   - **Kora account:** run the backend (see [docs/run.md](docs/run.md)), then "Sign in / create account".
-3. Open a note and click the graduation-cap ribbon icon or run **"Toggle Kora box under the note"** from the command palette.
+1. Open **Settings → Kora Learning** and choose how to connect:
+   - **Own API key (free plugin):** pick a provider (OpenAI, DeepSeek, OpenRouter, Groq, Ollama, Anthropic, Google Gemini) and paste your key. You pay the provider directly for tokens.
+   - **Kora account:** sign in with your email and a confirmation code. The first 5000 tokens are free; paid token packages are planned (prices are preliminary, see [koramind.space](https://koramind.space)).
+2. Open a note in editing mode. The Kora box appears under the last line. If it is hidden, click **Kora** in the status bar.
+3. Type a topic or a question and press the paper-plane button, or use **Plan & theory**, **Questions**, **My questions**, **Explain selection**, **Summary** and **Review**.
 
-## Commands
+Commands in the command palette: *Toggle Kora box under the note*, *Generate questions from the current note*, *Review due cards*, *Explain selection*, *Ask your own question about the note or selection* and *Sign in to Kora account*. No hotkeys are set by default; assign your own in **Settings → Hotkeys**.
 
-| Command | What it does |
-|---|---|
-| Toggle Kora box under the note | show/hide the box in the active editor |
-| Generate questions from the current note | opens the box and creates a question set |
-| Review due cards | opens the review mode |
-| Explain selection | explains the selected fragment |
-| Ask your own question about the note or selection | opens the question-generation exercise |
-| Sign in to Kora account | opens the account dialog |
+## Privacy
 
-No default hotkeys are set; assign your own in Settings → Hotkeys.
+- Nothing is sent until you press a button in the Kora box or run a Kora command. Then the plugin sends the text of the current note (up to about 12 000 characters), your request and, for *Explain*, the selected fragment.
+- With **your own key** this goes straight from Obsidian to the AI provider you chose. With a **Kora account** it goes to Kora's server, which forwards it to its AI provider and counts tokens.
+- A Kora account is needed only for Kora mode. In that mode the plugin also sends your email, a random installation ID and a hash of device traits (used only to allow one free start per device).
+- No telemetry, no ads, no tracking.
+- Your settings, API key, study plans, review cards and progress are stored **in plain text** in the plugin's `data.json` inside your vault's config folder. Do not publish or sync that folder to public places.
+- Payment is required only for paid Kora access. With your own key the plugin is free.
 
-## Documentation
+Read more: [Privacy policy](https://koramind.space/privacy/) · [Terms](https://koramind.space/terms/)
 
-- [Build](docs/build.md) · [Run locally](docs/run.md) · [Code architecture](docs/architecture.md)
-- [Backend: accounts, tokens, proxy](docs/backend.md) · [Own API key](docs/own-api-key.md)
-- [Payments: card + Telegram Stars, env vars, registration](docs/payments.md) · [Privacy policy](https://koramind.space/privacy/) · [Terms](https://koramind.space/terms/)
-- [Testing](docs/testing.md) · [Publishing to Community plugins](docs/publishing.md) · [Roadmap / TODO](docs/roadmap.md)
+## Support
 
-## Кратко по-русски
+Questions, bugs, ideas: open an [issue on GitHub](https://github.com/ivanrevich/kora-obsidian-plugin/issues) or write to [iamivanrevich@gmail.com](mailto:iamivanrevich@gmail.com).
 
-Плагин Kora для Obsidian: окно с ИИ прямо под последней строкой заметки. Теория по шагам (с режимом «Сначала угадай»), вопросы шести типов с проверкой, упражнение «Свой вопрос», конспект, «объяснить выделенное», интервальное повторение. Доступ — свой API-ключ (бесплатно) или аккаунт Kora (5000 токенов бесплатно, дальше платно). Вся документация в `docs/` написана по-русски.
+## Русский
+
+**Kora Learning — «Докопайся до сути».** Окно с ИИ прямо под последней строкой заметки в Obsidian. Объясняет тему по шагам (с режимом «Сначала угадай»), задаёт вопросы шести типов и проверяет ответы, учит задавать собственные вопросы («Свои вопросы») и повторяет материал по интервальной схеме 1 → 2 → 4 → 8 дней. Всё, что вы принимаете, вставляется в заметку обычным Markdown. Интерфейс на русском и английском, работает на компьютере и телефоне.
+
+Установка: **Настройки → Сторонние плагины → Обзор → «Kora Learning»**, либо установщик на [koramind.space](https://koramind.space). С собственным API-ключом плагин бесплатный; аккаунт Kora даёт 5000 бесплатных токенов. Подробности и политика конфиденциальности — на сайте.
+
+<table>
+  <tr>
+    <td><img src="assets/screenshots/desktop-ru-01-ask.png" alt="Kora на русском: объяснение геометрического смысла производной" width="560"></td>
+    <td><img src="assets/screenshots/mobile-ru-01-questions.png" alt="Kora на телефоне: проверенные ответы" width="200"></td>
+  </tr>
+</table>
 
 ## License
 
