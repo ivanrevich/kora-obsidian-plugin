@@ -1,13 +1,32 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { authErrorKey } from "../src/api/errors";
-import { HttpError } from "../src/llm/http";
+import { HttpError, NetworkError, withFallback, type HttpFn } from "../src/llm/http";
 import { DEFAULT_SETTINGS } from "../src/settings";
 import { BACKEND_URL } from "../src/api/backend";
 
 test("network failures (no HTTP status) map to the 'cannot reach server' message", () => {
 	assert.equal(authErrorKey(new Error("net::ERR_CONNECTION_REFUSED")), "errNetwork");
 	assert.equal(authErrorKey(new TypeError("Failed to fetch")), "errNetwork");
+});
+
+test("an unexpected non-network error is not shown as a network problem", () => {
+	assert.equal(authErrorKey(new TypeError("Cannot read properties of undefined (reading 'x')")), null);
+	assert.equal(authErrorKey(new NetworkError("boom", "requestUrl: boom")), "errNetwork");
+});
+
+test("withFallback: uses the second transport when the first gets no response, reports both errors when both fail", async () => {
+	const ok: HttpFn = async () => ({ status: 200, json: { ok: true }, text: "{}" });
+	const bad = (m: string): HttpFn => async () => {
+		throw new Error(m);
+	};
+	const req = { url: "https://x/y", method: "GET" as const };
+	assert.equal((await withFallback(bad("net::ERR_FAILED"), ok)(req)).status, 200);
+	assert.equal((await withFallback(ok, bad("never"))(req)).status, 200);
+	await assert.rejects(withFallback(bad("net::ERR_A"), bad("Failed to fetch"))(req), (e: unknown) => {
+		const n = e as NetworkError;
+		return n instanceof NetworkError && n.details.includes("net::ERR_A") && n.details.includes("Failed to fetch");
+	});
 });
 
 test("backend auth errors map to keys", () => {

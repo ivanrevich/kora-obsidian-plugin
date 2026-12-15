@@ -15,6 +15,15 @@
 	user-select: text;
 }
 
+.kora-details-text {
+	user-select: text;
+	white-space: pre-wrap;
+	word-break: break-all;
+	font-size: var(--font-ui-smaller);
+	max-height: 180px;
+	overflow: auto;
+}
+
 .kora-status {
 	cursor: pointer;
 }

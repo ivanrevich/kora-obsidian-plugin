@@ -1,4 +1,4 @@
-import { MarkdownView, Notice, Plugin, requestUrl, type TAbstractFile } from "obsidian";
+import { MarkdownView, Notice, Platform, Plugin, requestUrl, type TAbstractFile } from "obsidian";
 import type { EditorView } from "@codemirror/view";
 import { boxExtension, setBoxOpen, type BoxHost } from "./ui/editorExtension";
 import { KoraBox } from "./ui/box";
@@ -9,13 +9,13 @@ import { defaultData, DEFAULT_SETTINGS, type KoraData, type KoraSettings } from 
 import { getDeviceInfo } from "./device";
 import { BACKEND_URL, KoraBackend, type DeviceInfo } from "./api/backend";
 import { AnthropicClient, GeminiClient, KoraClient, OpenAICompatibleClient, type ChatOptions, type ChatResult, type LlmClient } from "./llm/providers";
-import { HttpError, type HttpFn } from "./llm/http";
+import { describeError, HttpError, withFallback, type HttpFn } from "./llm/http";
 import { formatTokens, type ChatMessage } from "./core/tokens";
 import { dueCards } from "./core/srs";
 import { setLanguage, t } from "./i18n";
 
 /** Obsidian's requestUrl bypasses CORS, so any provider endpoint works. */
-const obsidianHttp: HttpFn = async (req) => {
+const requestUrlHttp: HttpFn = async (req) => {
 	const res = await requestUrl({ url: req.url, method: req.method, headers: req.headers, body: req.body, throw: false });
 	let json: unknown = undefined;
 	try {
@@ -25,6 +25,23 @@ const obsidianHttp: HttpFn = async (req) => {
 	}
 	return { status: res.status, json, text: res.text };
 };
+
+/** Fallback transport: the renderer's own fetch (needs CORS, which the Kora server allows for app://obsidian.md). */
+const fetchHttp: HttpFn = async (req) => {
+	// eslint-disable-next-line no-restricted-globals -- deliberate fallback when requestUrl cannot reach the server
+	const res = await fetch(req.url, { method: req.method, headers: req.headers, body: req.body });
+	const text = await res.text();
+	let json: unknown = undefined;
+	try {
+		json = JSON.parse(text);
+	} catch {
+		json = undefined;
+	}
+	return { status: res.status, json, text };
+};
+
+/** requestUrl first; if it cannot get any response, try fetch; if both fail the error carries both raw messages. */
+const obsidianHttp: HttpFn = withFallback(requestUrlHttp, fetchHttp);
 
 export default class KoraPlugin extends Plugin {
 	data: KoraData = defaultData();
@@ -251,6 +268,26 @@ export default class KoraPlugin extends Plugin {
 			}
 			if (notify) new Notice((e as Error).message);
 		}
+	}
+
+	/** Connection check shown in the sign-in window: tries both transports against the server and the website. */
+	async diagnose(): Promise<string> {
+		const probe = async (name: string, http: HttpFn, url: string) => {
+			const t0 = Date.now();
+			try {
+				const r = await http({ url, method: "GET" });
+				return `${name} ${url}: HTTP ${r.status} (${Date.now() - t0} ms)`;
+			} catch (e) {
+				return `${name} ${url}: FAIL ${describeError(e)}`;
+			}
+		};
+		const lines = await Promise.all([
+			probe("requestUrl", requestUrlHttp, BACKEND_URL + "/health"),
+			probe("fetch", fetchHttp, BACKEND_URL + "/health"),
+			probe("requestUrl", requestUrlHttp, "https://koramind.space/"),
+			probe("requestUrl", requestUrlHttp, "https://example.com/"),
+		]);
+		return [`Kora ${this.manifest.version}`, `Platform: ${Platform.isMobile ? "mobile" : "desktop"}${Platform.isWin ? " windows" : Platform.isMacOS ? " mac" : Platform.isLinux ? " linux" : ""}`, ...lines].join("\n");
 	}
 
 	openAuth(onDone?: () => void): void {

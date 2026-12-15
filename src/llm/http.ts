@@ -22,6 +22,39 @@ export class HttpError extends Error {
 	}
 }
 
+/** The request never produced an HTTP response (offline, DNS, TLS, firewall, proxy...). `details` has the raw errors of every transport tried. */
+export class NetworkError extends Error {
+	readonly network = true;
+	constructor(
+		message: string,
+		public details: string,
+	) {
+		super(message);
+	}
+}
+
+export function describeError(e: unknown): string {
+	const x = e as { name?: string; message?: string; code?: string; status?: number } | null | undefined;
+	if (x === null || x === undefined) return String(e);
+	const parts = [x.name && x.name !== "Error" ? x.name : "", x.code ?? "", x.status ? `HTTP ${x.status}` : "", typeof x.message === "string" ? x.message : String(e)].filter(Boolean);
+	return parts.join(" ");
+}
+
+/** Try `primary`; if it throws (no HTTP response at all), try `fallback`; if that fails too, throw a NetworkError with both raw errors. */
+export function withFallback(primary: HttpFn, fallback: HttpFn, names: [string, string] = ["requestUrl", "fetch"]): HttpFn {
+	return async (req) => {
+		try {
+			return await primary(req);
+		} catch (e1) {
+			try {
+				return await fallback(req);
+			} catch (e2) {
+				throw new NetworkError(describeError(e1), `${names[0]}: ${describeError(e1)}\n${names[1]}: ${describeError(e2)}`);
+			}
+		}
+	};
+}
+
 export function errorMessage(body: unknown, fallback: string): string {
 	const b = body as Record<string, unknown> | undefined;
 	const e = b?.error as Record<string, unknown> | string | undefined;

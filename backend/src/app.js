@@ -39,7 +39,35 @@ export function createApp({ config, db, provider, emailSender, log = console, te
 
   const app = express();
   app.disable("x-powered-by");
-  app.set("trust proxy", "loopback");
+  // behind Traefik in Docker: trust the private network hop so req.ip is the real client (per-client rate limits)
+  app.set("trust proxy", "loopback, linklocal, uniquelocal");
+
+  // CORS: Obsidian desktop (app://obsidian.md), mobile (capacitor://localhost, http://localhost) and the web pages themselves.
+  // Lets the plugin fall back to browser fetch() when Obsidian's requestUrl cannot reach the server.
+  const CORS_ORIGINS = new Set(["app://obsidian.md", "capacitor://localhost", "http://localhost", "https://localhost", "https://koramind.space", "https://api.koramind.space"]);
+  app.use((req, res, next) => {
+    const origin = req.get("origin");
+    if (origin && CORS_ORIGINS.has(origin)) {
+      res.set("Access-Control-Allow-Origin", origin);
+      res.set("Vary", "Origin");
+      res.set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Kora-Device");
+      res.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+      res.set("Access-Control-Max-Age", "86400");
+    }
+    if (req.method === "OPTIONS") return res.status(204).end();
+    next();
+  });
+
+  // one access-log line per API request (no bodies, no tokens, no IPs): method, path, status, ms, origin, short user agent
+  app.use((req, res, next) => {
+    if (req.path === "/health") return next();
+    const t0 = Date.now();
+    res.on("finish", () => {
+      const ua = (req.get("user-agent") ?? "").replace(/^.*?(obsidian\/[\d.]+|Electron\/[\d.]+|Chrome\/[\d.]+|curl\/[\d.]+).*$/i, "$1").slice(0, 40);
+      log.info(`[req] ${req.method} ${req.path} ${res.statusCode} ${Date.now() - t0}ms origin=${req.get("origin") ?? "-"} ua=${ua || "-"}`);
+    });
+    next();
+  });
   app.use(express.json({ limit: "512kb" }));
   app.use(express.urlencoded({ extended: true, limit: "256kb" })); // Prodamus webhooks are form-encoded
 

@@ -18,7 +18,10 @@ export function authErrorKey(e: unknown): AuthErrorKey | null {
 	const status = typeof err?.status === "number" ? err.status : undefined;
 	const msg = typeof err?.message === "string" ? err.message : "";
 	// no HTTP status at all: the request never reached the server (offline, DNS, TLS, firewall, wrong address)
-	if (status === undefined) return "errNetwork";
+	if (status === undefined) {
+		const net = (err as { network?: unknown } | null | undefined)?.network === true;
+		return net || /net::|ERR_|fetch|network|ENOTFOUND|ECONN|ETIMEDOUT|EAI_AGAIN|certificate|timed? ?out|socket|\bTLS\b|\bSSL\b/i.test(msg) ? "errNetwork" : null;
+	}
 	if (/wrong email or password/i.test(msg)) return "errWrongCreds";
 	if (/invalid email/i.test(msg)) return "errInvalidEmail";
 	if (/at least 8 characters/i.test(msg)) return "errShortPassword";
