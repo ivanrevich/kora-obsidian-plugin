@@ -1,0 +1,26 @@
+# editors
+.vscode
+*.iml
+.idea
+
+# npm
+node_modules
+
+# Build output: main.js is attached to GitHub releases, not committed
+main.js
+*.map
+
+# Obsidian per-vault plugin data (contains your session/API key!)
+data.json
+
+# local end-to-end sandbox (Obsidian AppImage, test vault)
+e2e-tmp/
+_template/
+
+# Backend local state and secrets
+backend/.env
+backend/data/
+*.db
+*.db-journal
+
+.DS_Store
