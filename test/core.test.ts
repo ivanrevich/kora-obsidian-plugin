@@ -15,9 +15,18 @@ test("token estimate and provider usage", () => {
 	assert.equal(normalizeUsage(null, { messages: [{ role: "user", content: "hi" }], outputText: "abcdefgh" }).estimated, true);
 });
 
-test("extractJson handles fences and prose", () => {
+test("extractJson handles fences, prose, trailing commas, and unescaped LaTeX", () => {
 	assert.deepEqual(extractJson('Sure!\n```json\n{"a":1}\n```'), { a: 1 });
 	assert.deepEqual(extractJson('Here: [1,2,3] done'), [1, 2, 3]);
+	assert.deepEqual(extractJson('{"a": 1, "b": [2, 3,],}'), { a: 1, b: [2, 3] });
+	assert.deepEqual(
+		extractJson('Sure:\n```json\n{"type":"single","prompt":"Compute $\\sum_{i=1}^n \\alpha_i$","options":["$\\sqrt{x}$","$\\lambda \\cdot T$"],}\n```'),
+		{ type: "single", prompt: "Compute $\\sum_{i=1}^n \\alpha_i$", options: ["$\\sqrt{x}$", "$\\lambda \\cdot T$"] },
+	);
+	assert.deepEqual(
+		extractJson('{"prompt":"Line 1\nLine 2","latex":"$\\alpha + \\sigma$"}'),
+		{ prompt: "Line 1\nLine 2", latex: "$\\alpha + \\sigma$" },
+	);
 	assert.throws(() => extractJson("no json here"));
 });
 

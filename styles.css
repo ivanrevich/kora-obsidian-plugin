@@ -65,12 +65,19 @@
 
 @media (max-width: 480px) {
 	.kora-box-header {
-		gap: 4px;
+		gap: 4px 6px;
+	}
+	.kora-box-header .kora-icon-btn {
+		margin-left: auto;
 	}
 	.kora-box-meta {
 		order: 3;
 		flex-basis: 100%;
 		margin-top: 2px;
+		white-space: normal;
+		overflow: visible;
+		text-overflow: clip;
+		line-height: 1.35;
 	}
 	.kora-box-title {
 		font-size: 1em;
@@ -180,13 +187,21 @@
 	margin: 0 0 6px;
 }
 
+.kora-opt {
+	display: flex;
+	gap: 8px;
+	align-items: baseline;
+	padding: 3px 0;
+	cursor: pointer;
+}
+
+.kora-opt-text {
+	min-width: 0;
+}
+
 .kora-opt-text p {
 	display: inline;
 	margin: 0;
-}
-
-.kora-opt-text .math {
-	/* ensure KaTeX/math stays inline */
 }
 
 .kora-opt.is-answer span {

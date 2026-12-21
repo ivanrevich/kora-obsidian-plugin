@@ -34,17 +34,17 @@ test("plugin <-> backend: sign up, generate questions through the proxy, balance
 		const reg = await api.register("student@example.com", "password123");
 		assert.ok(reg.devCode);
 		const v = await api.verify("student@example.com", reg.devCode!);
-		assert.equal(v.balance, 5000);
+		assert.equal(v.balance, 20000);
 
 		const client = new KoraClient(fetchHttp, { backendUrl: s.base, sessionToken: v.token, deviceId: device.installationId });
 		const res = await client.chat(questionsMessages("Arithmetic", "", 3, ["single", "numeric"], "auto"), { maxTokens: 800, json: true });
 		const qs = parseQuestions(res.text);
 		assert.ok(qs.length >= 3, "mock returns a parsable quiz");
 		assert.equal(res.charged, 150);
-		assert.equal(res.balance, 4850);
+		assert.equal(res.balance, 19850);
 
 		const acc = await api.account(v.token);
-		assert.equal(acc.balance, 4850);
+		assert.equal(acc.balance, 19850);
 
 		// new modes through the proxy: guess-first question, fragment, question rating (each call is charged)
 		const pre = parsePretest((await client.chat(pretestMessages({ topic: "t", title: "T", steps: [{ title: "s", goal: "" }], done: 0, createdAt: 0 }, 0, "", "auto"), { maxTokens: 500, json: true })).text);
@@ -54,7 +54,7 @@ test("plugin <-> backend: sign up, generate questions through the proxy, balance
 		const rated = parseQgenGrade(graded.text, ["q1", "q2"]);
 		assert.equal(rated.ratings.length, 2);
 		assert.ok(goodQuestions(rated).length >= 1);
-		assert.equal(graded.balance, 4850 - 3 * 150);
+		assert.equal(graded.balance, 19850 - 3 * 150);
 
 		const second = new KoraBackend(fetchHttp, s.base, device);
 		const r2 = await second.register("friend@example.com", "password123");

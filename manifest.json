@@ -1,7 +1,7 @@
 {
 	"id": "kora-learning",
 	"name": "Kora Learning",
-	"version": "0.3.5",
+	"version": "0.3.6",
 	"minAppVersion": "1.5.0",
 	"description": "An AI study box right under your note: it teaches step by step, quizzes you on your own notes and trains you to ask better questions.",
 	"author": "Ivan Revich",
